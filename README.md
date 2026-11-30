@@ -1,6 +1,8 @@
 # Dawa Parchi — दवा पर्ची
 
-> **Medicine instruction label generator for Indian pharmacies**
+![Dawa Parchi — Dawa ki baat saaf parchi ke saath](src/assets/dawa-parchi-lockup.jpg)
+
+> **Dawa ki baat saaf parchi ke saath** — *Medicine instruction label generator for Indian pharmacies*
 > 
 > A fully client-side, zero-backend React + TypeScript app that accepts Hindi/Hinglish/English spoken or typed medicine instructions, structures them into a pharmacist-confirmed label, and prints on a thermal printer (58 mm or 80 mm).
 

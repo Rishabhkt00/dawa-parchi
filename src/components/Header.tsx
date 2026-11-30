@@ -1,4 +1,5 @@
-import { Globe, Pill, Printer, Settings } from 'lucide-react';
+import { Globe, Printer, Settings } from 'lucide-react';
+import logoIcon from '../assets/dawa-parchi-icon.jpg';
 import { translate } from '../services/translation';
 import type { InterfaceLanguage } from '../types/medication';
 
@@ -17,12 +18,12 @@ export function Header({ uiLang, onChangeUiLang, onOpenSettings }: HeaderProps) 
     <header className="border-b border-[var(--border)] bg-white">
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3.5">
-          <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1B4D3E] to-[#123628] text-white shadow-sm"
+          <img
+            src={logoIcon}
+            alt=""
             aria-hidden="true"
-          >
-            <Pill className="h-5 w-5" />
-          </div>
+            className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-black/5"
+          />
           <div>
             <div className="flex items-baseline gap-2">
               <h1 className="m-0 text-xl font-bold tracking-tight text-[var(--navy)]">

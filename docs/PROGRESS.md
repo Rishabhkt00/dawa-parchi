@@ -38,3 +38,4 @@
 
 ## Open Issues
 - Unreviewed new Hindi label string (`TODO-review`): `'पानी के साथ लें'` (`phrase.with_water`, added in Task 2).
+- Unreviewed Hindi tagline string (`TODO-review`): `'दवा की बात, साफ़ पर्ची के साथ'` (`brand.tagline`).

@@ -9,8 +9,8 @@ export interface TranslationEntry {
 export const TRANSLATIONS: Record<string, TranslationEntry> = {
   'brand.name': { en: 'Dawa Parchi', hi: 'दवा पर्ची', reviewed: false },
   'brand.tagline': {
-    en: 'Making medicine instructions easier to understand.',
-    hi: 'दवा के निर्देश समझना आसान बनाएं।',
+    en: 'Dawa ki baat saaf parchi ke saath',
+    hi: 'दवा की बात, साफ़ पर्ची के साथ', // TODO-review
     reviewed: false,
   },
   'label.dose': { en: 'Dose', hi: 'खुराक', reviewed: false },
