@@ -466,4 +466,16 @@ describe('Devanagari speech-to-text dictation variants', () => {
     expect(res2.instruction.dose.value).toEqual({ amount: 5, form: 'ml' });
     expect(res2.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 3 });
   });
+
+  it('splits glued conjunction + time of day like "Aurshaam" and "औरशाम"', () => {
+    const res1 = parseInstruction('Paracetamol 500 mg subah Aurshaam');
+    expect(res1.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res1.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res1.unparsed).toEqual([]);
+
+    const res2 = parseInstruction('पैरासिटामोल 500 एमजी सुबह औरशाम');
+    expect(res2.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res2.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res2.unparsed).toEqual([]);
+  });
 });

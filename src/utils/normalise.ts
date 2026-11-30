@@ -137,6 +137,29 @@ export function tokeniseTranscript(rawInput: string): {
       return;
     }
 
+    // Split glued conjunction + time-of-day like "aurshaam" or "औरशाम"
+    const gluedAurMatch =
+      /^(aur)(subah|subha|savere|dopahar|shaam|sham|raat)$/i.exec(norm) ??
+      /^(और)(सुबह|सवेरे|दोपहर|शाम|रात)$/.exec(norm);
+    if (gluedAurMatch) {
+      const prefixLen = gluedAurMatch[1].length;
+      const prefixRaw = raw.slice(0, prefixLen);
+      const restRaw = raw.slice(prefixLen);
+      tokens.push({
+        raw: prefixRaw,
+        norm: normaliseTokenText(prefixRaw),
+        start,
+        end: start + prefixLen,
+      });
+      tokens.push({
+        raw: restRaw,
+        norm: normaliseTokenText(restRaw),
+        start: start + prefixLen,
+        end,
+      });
+      return;
+    }
+
     tokens.push({
       raw,
       norm,
