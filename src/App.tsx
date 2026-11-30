@@ -294,7 +294,7 @@ export function App({ speechService: injectedSpeechService, printService: inject
           {/* Right: Instruction Review + Confirmation + Preview */}
           <div className="space-y-4 min-[900px]:col-span-7">
             <section aria-labelledby="instruction-review-heading" className="dp-card p-4 sm:p-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+              <div className={`flex flex-wrap items-center justify-between gap-2 ${!isConfirmed || state.warnings.length > 0 ? 'mb-4 border-b border-[var(--border)] pb-3' : ''}`}>
                 <h2 id="instruction-review-heading" className="m-0 text-lg font-bold tracking-tight text-[var(--navy)]">{reviewHeading}</h2>
                 <button type="button" onClick={() => { setPendingReprocess(null); setInterimText(''); setSpeechErrorRetryable(false); dispatch({ type: 'NEW_LABEL' }); }} className="dp-touch rounded-lg border border-[var(--border)] bg-white px-3.5 py-2 text-sm font-semibold text-[var(--text)] shadow-2xs transition-colors hover:bg-[var(--surface)]">{newLabelText}</button>
               </div>
