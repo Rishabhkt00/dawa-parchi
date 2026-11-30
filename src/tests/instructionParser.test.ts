@@ -519,4 +519,14 @@ describe('Devanagari speech-to-text dictation variants', () => {
     expect(res2.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 3 });
     expect(res2.instruction.food.value).toBe('after_food');
   });
+
+  it('parses "Khanna baad" as after_food while never guessing garbled strength like "those BMG" (S4/S5)', () => {
+    const res = parseInstruction('Amlodipine those BMG ek tablet Suba Shaam Khanna baad');
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.food.value).toBe('after_food');
+    // S4/S5: ambiguous ASR garble "those BMG" must NOT invent a numeric strength
+    expect(res.instruction.strength.value).toBeNull();
+  });
 });
