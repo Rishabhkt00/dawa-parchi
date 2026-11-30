@@ -93,8 +93,8 @@ export function createInitialState(): AppState {
     viewingRecentId: null,
     settings: {
       interfaceLanguage: 'en',
-      labelLanguage: 'hi',
-      speechLanguage: 'hi-IN',
+      labelLanguage: 'en',
+      speechLanguage: 'en-IN',
       labelSize: '58mm',
     },
     bannerMessage: null,

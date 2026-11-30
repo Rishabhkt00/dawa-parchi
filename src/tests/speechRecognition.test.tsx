@@ -246,7 +246,7 @@ describe('Speech integration in App', () => {
     await user.type(textarea, 'Paracetamol');
 
     await user.click(screen.getByRole('button', { name: 'Start listening' }));
-    expect(fake.startedLangs).toEqual(['hi-IN']);
+    expect(fake.startedLangs).toEqual(['en-IN']);
 
     await act(async () => { fake.emitInterim('500'); });
     expect(screen.getByText(/Hearing: 500/i)).toBeInTheDocument();
@@ -257,9 +257,9 @@ describe('Speech integration in App', () => {
     expect((screen.getByLabelText(/Medicine name/i) as HTMLInputElement).value).toBe('Paracetamol');
     expect((screen.getByLabelText(/Strength amount/i) as HTMLInputElement).value).toBe('500');
 
-    // Change language mid-recording -> stops and restarts with en-IN
-    await user.click(screen.getByRole('button', { name: 'English (en-IN)' }));
-    expect(fake.startedLangs).toEqual(['hi-IN', 'en-IN']);
+    // Change language mid-recording -> stops and restarts with hi-IN
+    await user.click(screen.getByRole('button', { name: 'Hindi (hi-IN)' }));
+    expect(fake.startedLangs).toEqual(['en-IN', 'hi-IN']);
 
     // Emit error -> shows message & Retry button
     await act(async () => { fake.emitError('not-allowed'); });

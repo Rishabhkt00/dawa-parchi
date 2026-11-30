@@ -211,8 +211,8 @@ describe('Confirmation flow — App integration', () => {
 
     // Open settings
     await user.click(screen.getByRole('button', { name: 'Settings' }));
-    // Switch label language to English
-    await user.click(screen.getByRole('button', { name: 'English (en)' }));
+    // Switch label language to Hindi (from default English)
+    await user.click(screen.getByRole('button', { name: 'Hindi (hi)' }));
 
     // Confirmation should be gone
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
