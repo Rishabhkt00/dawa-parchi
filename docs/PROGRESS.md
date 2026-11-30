@@ -9,10 +9,10 @@
 
 | Phase | Name | Status | Gate Passed | Commit |
 |---|---|---|---|---|
-| 1 | Core interface | Done | Yes | Phase 1 commit |
-| 2 | Speech and parsing | In Progress | No | - |
-| 3 | Verification and label | Pending | No | - |
-| 4 | Printing and polish | Pending | No | - |
+| 1 | Core interface | Done | Yes | `47810b4` |
+| 2 | Speech and parsing | Done | Yes (61/61 tests) | `fc22744` |
+| 3 | Verification and label | Done | Yes (61/61 tests) | `1d69e38` |
+| 4 | Printing and polish | Done | Yes (61 unit + 12 E2E) | Phase 4 commit |
 
 ## Decisions & Assumptions
 - Workspace created inside `/Users/rony/.gemini/antigravity/scratch/dawa-parchi` since no active workspace was attached.
