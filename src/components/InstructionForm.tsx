@@ -573,78 +573,81 @@ export function InstructionForm({
         </div>
       </FieldRow>
 
-      {/* Duration */}
-      <FieldRow
-        id="duration"
-        label="Duration"
-        htmlFor="input-duration-amount"
-        status={instruction.duration.status}
-        origin={instruction.duration.origin}
-        note={instruction.duration.note}
-        span={instruction.duration.span}
-        onHighlightSpan={onHighlightSpan}
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            id="input-duration-amount"
-            type="number"
-            min="1"
-            step="1"
-            aria-label="Duration amount"
-            value={instruction.duration.value?.amount ?? ''}
-            onChange={(e) =>
-              handleDurationChange(
-                e.target.value,
-                instruction.duration.value?.unit ?? 'day',
-              )
-            }
-            placeholder="5"
-            className="dp-touch w-24 rounded-md border border-[var(--border)] bg-white px-3 py-2 text-[20px] font-semibold text-[var(--text)]"
-          />
-          <select
-            id="input-duration-unit"
-            aria-label="Duration unit"
-            value={instruction.duration.value?.unit ?? 'day'}
-            onChange={(e) =>
-              handleDurationChange(
-                String(instruction.duration.value?.amount ?? ''),
-                e.target.value as DurationValue['unit'],
-              )
-            }
-            className="dp-touch rounded-md border border-[var(--border)] bg-white px-3 py-2 text-[20px] text-[var(--text)]"
-          >
-            <option value="day">days</option>
-            <option value="week">weeks</option>
-            <option value="month">months</option>
-          </select>
-        </div>
-      </FieldRow>
-
-      {/* Route */}
-      <FieldRow
-        id="route"
-        label="Route (if specified)"
-        htmlFor="input-route"
-        status={instruction.route.status}
-        origin={instruction.route.origin}
-        note={instruction.route.note}
-        span={instruction.route.span}
-        onHighlightSpan={onHighlightSpan}
-      >
-        <select
-          id="input-route"
-          value={instruction.route.value ?? ''}
-          onChange={(e) => handleRouteChange(e.target.value as RouteKey | '')}
-          className="dp-touch w-full rounded-md border border-[var(--border)] bg-white px-3 py-2 text-[18px] text-[var(--text)]"
+      {/* Duration & Route paired on wider screens */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* Duration */}
+        <FieldRow
+          id="duration"
+          label="Duration"
+          htmlFor="input-duration-amount"
+          status={instruction.duration.status}
+          origin={instruction.duration.origin}
+          note={instruction.duration.note}
+          span={instruction.duration.span}
+          onHighlightSpan={onHighlightSpan}
         >
-          <option value="">Not specified</option>
-          {ROUTE_OPTIONS.map((r) => (
-            <option key={r.value} value={r.value}>
-              {r.label}
-            </option>
-          ))}
-        </select>
-      </FieldRow>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id="input-duration-amount"
+              type="number"
+              min="1"
+              step="1"
+              aria-label="Duration amount"
+              value={instruction.duration.value?.amount ?? ''}
+              onChange={(e) =>
+                handleDurationChange(
+                  e.target.value,
+                  instruction.duration.value?.unit ?? 'day',
+                )
+              }
+              placeholder="5"
+              className="dp-touch w-24 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-[20px] font-semibold tabular-nums text-[var(--text)]"
+            />
+            <select
+              id="input-duration-unit"
+              aria-label="Duration unit"
+              value={instruction.duration.value?.unit ?? 'day'}
+              onChange={(e) =>
+                handleDurationChange(
+                  String(instruction.duration.value?.amount ?? ''),
+                  e.target.value as DurationValue['unit'],
+                )
+              }
+              className="dp-touch flex-1 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-[18px] text-[var(--text)]"
+            >
+              <option value="day">days</option>
+              <option value="week">weeks</option>
+              <option value="month">months</option>
+            </select>
+          </div>
+        </FieldRow>
+
+        {/* Route */}
+        <FieldRow
+          id="route"
+          label="Route (if specified)"
+          htmlFor="input-route"
+          status={instruction.route.status}
+          origin={instruction.route.origin}
+          note={instruction.route.note}
+          span={instruction.route.span}
+          onHighlightSpan={onHighlightSpan}
+        >
+          <select
+            id="input-route"
+            value={instruction.route.value ?? ''}
+            onChange={(e) => handleRouteChange(e.target.value as RouteKey | '')}
+            className="dp-touch w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-[18px] text-[var(--text)]"
+          >
+            <option value="">Not specified</option>
+            {ROUTE_OPTIONS.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </FieldRow>
+      </div>
 
       {/* Extra */}
       <FieldRow

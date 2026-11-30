@@ -184,20 +184,20 @@ export function ConfirmationCard({
           </div>
         </div>
 
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3">
-          <div className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--muted)]">
+        <div className="dp-card p-4">
+          <div className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[var(--muted)]">
             Will be printed
           </div>
-          <dl className="space-y-1">
+          <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
             {willPrint.map(({ label, value }) => (
-              <div key={label} className="flex flex-wrap gap-x-2 text-sm">
+              <div key={label} className="flex flex-wrap items-baseline gap-x-2 rounded-md bg-[var(--surface)] px-2.5 py-1.5 text-sm">
                 <dt className="font-semibold text-[var(--navy)]">{label}:</dt>
-                <dd className="text-[var(--text)]">{value}</dd>
+                <dd className="m-0 font-medium text-[var(--text)]">{value}</dd>
               </div>
             ))}
           </dl>
           {willNotPrint.length > 0 && (
-            <div className="mt-2 text-xs text-[var(--muted)]">
+            <div className="mt-2.5 text-xs text-[var(--muted)]">
               Not printed (not stated): {willNotPrint.join(', ')}
             </div>
           )}
@@ -254,20 +254,20 @@ export function ConfirmationCard({
 
       {/* Will print preview */}
       {willPrint.length > 0 && (
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3">
-          <div className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--muted)]">
+        <div className="dp-card p-4">
+          <div className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--muted)]">
             Will be printed
           </div>
-          <dl className="space-y-0.5">
+          <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
             {willPrint.map(({ label, value }) => (
-              <div key={label} className="flex flex-wrap gap-x-2 text-sm">
+              <div key={label} className="flex flex-wrap items-baseline gap-x-2 rounded-md bg-[var(--surface)] px-2.5 py-1.5 text-sm">
                 <dt className="font-semibold text-[var(--navy)]">{label}:</dt>
-                <dd className="text-[var(--text)]">{value}</dd>
+                <dd className="m-0 font-medium text-[var(--text)]">{value}</dd>
               </div>
             ))}
           </dl>
           {willNotPrint.length > 0 && (
-            <div className="mt-2 text-xs text-[var(--muted)]">
+            <div className="mt-2.5 text-xs text-[var(--muted)]">
               Will NOT be printed (not stated): {willNotPrint.join(', ')}
             </div>
           )}
@@ -278,7 +278,7 @@ export function ConfirmationCard({
         type="button"
         onClick={onConfirm}
         disabled={!report.canConfirm}
-        className="dp-touch w-full rounded-xl bg-[var(--brand)] px-4 py-3 text-base font-bold tracking-wide text-white hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+        className="dp-touch w-full rounded-xl bg-gradient-to-r from-[#1B4D3E] to-[#13392D] px-4 py-3.5 text-base font-bold tracking-wide text-white shadow-md transition-all hover:shadow-lg hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
       >
         <span className="flex items-center justify-center gap-2">
           <Check className="h-5 w-5" aria-hidden="true" />

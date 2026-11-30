@@ -117,7 +117,7 @@ export function TranscriptEditor({
       <textarea
         id="transcript-input"
         ref={textareaRef}
-        rows={8}
+        rows={5}
         value={transcript}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
@@ -127,7 +127,7 @@ export function TranscriptEditor({
           }
         }}
         placeholder="Speak or type instructions here, e.g. Paracetamol 500 mg, ek tablet subah aur shaam, khane ke baad, paanch din."
-        className="w-full rounded-lg border border-[var(--border)] bg-white p-3 text-[18px] leading-relaxed text-[var(--text)] placeholder:text-[var(--muted)]"
+        className="w-full rounded-xl border border-[var(--border)] bg-white p-3.5 text-[18px] leading-relaxed text-[var(--text)] shadow-2xs transition-shadow placeholder:text-[var(--muted)]/80"
       />
 
       {interimText && (

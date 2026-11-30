@@ -64,10 +64,10 @@ export function VoiceInput({
   return (
     <section
       aria-labelledby="voice-panel-heading"
-      className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5"
+      className="dp-card p-4 sm:p-5"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="voice-panel-heading" className="m-0 text-lg font-bold text-[var(--navy)]">
+        <h2 id="voice-panel-heading" className="m-0 text-lg font-bold tracking-tight text-[var(--navy)]">
           Voice &amp; Transcript Input
         </h2>
 
@@ -76,15 +76,15 @@ export function VoiceInput({
           <div
             role="group"
             aria-label="Speech language"
-            className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg)] p-0.5"
+            className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5"
           >
             <button
               type="button"
               onClick={() => onChangeSpeechLanguage('hi-IN')}
               aria-pressed={speechLanguage === 'hi-IN'}
-              className={`dp-touch whitespace-nowrap rounded px-3 py-1.5 text-sm font-medium ${
+              className={`dp-touch whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-all ${
                 speechLanguage === 'hi-IN'
-                  ? 'bg-[var(--brand)] text-white'
+                  ? 'bg-[var(--brand)] text-white shadow-xs'
                   : 'text-[var(--text)] hover:bg-white'
               }`}
             >
@@ -94,9 +94,9 @@ export function VoiceInput({
               type="button"
               onClick={() => onChangeSpeechLanguage('en-IN')}
               aria-pressed={speechLanguage === 'en-IN'}
-              className={`dp-touch whitespace-nowrap rounded px-3 py-1.5 text-sm font-medium ${
+              className={`dp-touch whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-all ${
                 speechLanguage === 'en-IN'
-                  ? 'bg-[var(--brand)] text-white'
+                  ? 'bg-[var(--brand)] text-white shadow-xs'
                   : 'text-[var(--text)] hover:bg-white'
               }`}
             >
@@ -107,24 +107,24 @@ export function VoiceInput({
       </div>
 
       {/* Big Mic Button + Live Status */}
-      <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
+      <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border)] bg-gradient-to-br from-[#F7FAF8] to-[#EEF3EE] p-4">
         <button
           type="button"
           onClick={isListening ? onStopSpeech : onStartSpeech}
           disabled={!canToggleMic || isRequesting}
           aria-label={isListening ? 'Stop listening' : 'Start listening'}
-          className={`flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-full border-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+          className={`flex h-22 w-22 shrink-0 flex-col items-center justify-center rounded-full border-2 text-xs font-bold shadow-md transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
             isListening
-              ? 'border-[#B3261E] bg-[#B3261E] text-white'
+              ? 'dp-mic-listening border-[#B3261E] bg-[#B3261E] text-white'
               : speechState === 'error'
                 ? 'border-[var(--ambiguous-text)] bg-[var(--ambiguous-bg)] text-[var(--ambiguous-text)]'
-                : 'border-[var(--brand)] bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)]'
+                : 'border-[#123628] bg-gradient-to-br from-[#1B4D3E] to-[#123628] text-white hover:brightness-110'
           }`}
         >
           {isListening ? (
-            <MicOff className="mb-1 h-8 w-8" aria-hidden="true" />
+            <MicOff className="mb-1 h-7 w-7" aria-hidden="true" />
           ) : (
-            <Mic className="mb-1 h-8 w-8" aria-hidden="true" />
+            <Mic className="mb-1 h-7 w-7" aria-hidden="true" />
           )}
           <span>
             {isListening ? 'Listening' : isRequesting ? 'Waiting...' : 'Speak'}

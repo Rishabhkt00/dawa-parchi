@@ -12,26 +12,27 @@ export function SettingsPanel({ settings, onUpdateSettings, onClose }: SettingsP
   return (
     <section
       aria-labelledby="settings-panel-heading"
-      className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5"
+      className="dp-card mb-5 p-4 sm:p-5"
+      style={{ boxShadow: 'var(--shadow-raised)' }}
     >
-      <div className="mb-4 flex items-center justify-between gap-2">
+      <div className="mb-4 flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
         <h2
           id="settings-panel-heading"
           className="m-0 flex items-center gap-2 text-base font-bold text-[var(--navy)]"
         >
-          <Settings2 className="h-5 w-5" aria-hidden="true" />
+          <Settings2 className="h-5 w-5 text-[var(--brand)]" aria-hidden="true" />
           Settings
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="dp-touch rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--bg)]"
+          className="dp-touch rounded-lg border border-[var(--border)] bg-white px-3.5 py-1.5 text-sm font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface)]"
         >
           Close
         </button>
       </div>
 
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {/* Label Language */}
         <div>
           <label className="mb-1.5 block text-sm font-semibold text-[var(--navy)]">
@@ -137,11 +138,12 @@ export function SettingsPanel({ settings, onUpdateSettings, onClose }: SettingsP
           </p>
         </div>
 
-        {/* Privacy */}
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-xs text-[var(--muted)]">
-          <span className="font-semibold">Privacy: </span>
-          Dawa Parchi stores no patient or medication data. All information entered stays in browser memory and is cleared when you close or refresh the tab.
-        </div>
+      </div>
+
+      {/* Privacy */}
+      <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-[var(--muted)]">
+        <span className="font-semibold text-[var(--navy)]">Privacy: </span>
+        Dawa Parchi stores no patient or medication data. All information entered stays in browser memory and is cleared when you close or refresh the tab.
       </div>
     </section>
   );

@@ -13,14 +13,17 @@ interface LabelPreviewProps {
 
 export function LabelPreview({ snapshot, size, onPrint, onEdit, printLock }: LabelPreviewProps) {
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+    <div className="dp-card p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-base font-bold text-[var(--navy)]">Label Preview</h2>
+        <div>
+          <h2 className="m-0 text-base font-bold text-[var(--navy)]">Label Preview</h2>
+          <p className="m-0 text-xs text-[var(--muted)]">Thermal slip preview ({size})</p>
+        </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onEdit}
-            className="dp-touch rounded-md border border-[var(--border)] bg-white px-3.5 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--bg)]"
+            className="dp-touch rounded-lg border border-[var(--border)] bg-white px-3.5 py-2 text-sm font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface)]"
           >
             Edit
           </button>
@@ -28,7 +31,7 @@ export function LabelPreview({ snapshot, size, onPrint, onEdit, printLock }: Lab
             type="button"
             onClick={onPrint}
             disabled={printLock}
-            className="dp-touch inline-flex items-center gap-2 rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="dp-touch inline-flex items-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             Print label
@@ -36,13 +39,15 @@ export function LabelPreview({ snapshot, size, onPrint, onEdit, printLock }: Lab
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-[var(--border)] bg-white p-4">
-        <ErrorBoundary fallbackTitle="Label rendering error">
-          <Label snapshot={snapshot} size={size} />
-        </ErrorBoundary>
+      <div className="flex justify-center overflow-x-auto rounded-xl border border-[var(--border)] bg-[#E7ECE7] p-5">
+        <div className="bg-white shadow-[0_6px_20px_rgba(16,33,54,0.12)]">
+          <ErrorBoundary fallbackTitle="Label rendering error">
+            <Label snapshot={snapshot} size={size} />
+          </ErrorBoundary>
+        </div>
       </div>
 
-      <div className="mt-2 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-medium text-[var(--muted)]">
+      <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--muted)]">
         This app cannot confirm a printer is attached. The operating system print dialog will open. The label will only print if a compatible printer is connected and selected.
       </div>
     </div>
@@ -62,18 +67,18 @@ export function RecentLabels({ entries, viewingId, onView, onClear }: RecentLabe
   const viewing = viewingId ? entries.find((e) => e.id === viewingId) : null;
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
-      <div className="mb-3 flex items-center justify-between">
+    <div className="dp-card p-4 sm:p-5">
+      <div className="mb-2 flex items-center justify-between">
         <h2 className="m-0 text-base font-bold text-[var(--navy)]">Recent Labels</h2>
         <button
           type="button"
           onClick={onClear}
-          className="dp-touch rounded-md border border-[var(--border)] bg-white px-3 py-1.5 text-sm font-medium text-[var(--muted)] hover:bg-[var(--bg)]"
+          className="dp-touch rounded-lg border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--muted)] transition-colors hover:bg-[var(--surface)]"
         >
           Clear history
         </button>
       </div>
-      <p className="mb-3 text-xs text-[var(--muted)]">Session only — cleared when you close the browser tab.</p>
+      <p className="mb-3 mt-0 text-xs text-[var(--muted)]">Session only — cleared when you close the browser tab.</p>
 
       <div className="space-y-2">
         {entries.map((entry) => {
@@ -86,8 +91,8 @@ export function RecentLabels({ entries, viewingId, onView, onClear }: RecentLabe
           const isViewing = entry.id === viewingId;
 
           return (
-            <div key={entry.id} className="rounded-lg border border-[var(--border)] bg-white">
-              <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <div key={entry.id} className="overflow-hidden rounded-xl border border-[var(--border)] bg-white">
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold text-[var(--navy)]">{name}</div>
                   <div className="text-xs text-[var(--muted)]">{date} · {entry.size}</div>
@@ -96,7 +101,7 @@ export function RecentLabels({ entries, viewingId, onView, onClear }: RecentLabe
                   type="button"
                   onClick={() => onView(isViewing ? null : entry.id)}
                   aria-expanded={isViewing}
-                  className="dp-touch inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--bg)]"
+                  className="dp-touch inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface)]"
                 >
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isViewing ? 'Hide' : 'View'}</span>
@@ -104,11 +109,15 @@ export function RecentLabels({ entries, viewingId, onView, onClear }: RecentLabe
               </div>
 
               {isViewing && viewing && (
-                <div className="border-t border-[var(--border)] px-3 py-3">
-                  <ErrorBoundary fallbackTitle="Recent label rendering error">
-                    <Label snapshot={viewing.snapshot} size={viewing.size} />
-                  </ErrorBoundary>
-                  <p className="mt-2 text-xs text-[var(--muted)]">Read-only. Start a new label to generate a fresh one.</p>
+                <div className="border-t border-[var(--border)] bg-[#E7ECE7] p-4">
+                  <div className="flex justify-center">
+                    <div className="bg-white shadow-sm">
+                      <ErrorBoundary fallbackTitle="Recent label rendering error">
+                        <Label snapshot={viewing.snapshot} size={viewing.size} />
+                      </ErrorBoundary>
+                    </div>
+                  </div>
+                  <p className="mt-2.5 mb-0 text-center text-xs text-[var(--muted)]">Read-only. Start a new label to generate a fresh one.</p>
                 </div>
               )}
             </div>

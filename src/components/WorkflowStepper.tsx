@@ -22,28 +22,28 @@ export function WorkflowStepper({ current, uiLang }: WorkflowStepperProps) {
   return (
     <nav
       aria-label="Workflow progress"
-      className="border-b border-[var(--border)] bg-[var(--card)]"
+      className="border-b border-[var(--border)] bg-[var(--surface)]"
     >
       <div className="mx-auto max-w-[1320px] px-4 py-2.5 sm:px-6">
         <div className="dp-sr-only" aria-live="polite">
           Current step: {currentLabel}
         </div>
-        <ol className="m-0 flex list-none flex-wrap items-center gap-2 p-0 sm:gap-3">
+        <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 sm:gap-2.5">
           {STEPS.map((step, index) => {
             const label = translate(`ui.step.${step}`, uiLang).text;
             const isCurrent = step === current;
             const isCompleted = index < currentIndex;
 
             return (
-              <li key={step} className="flex items-center gap-2">
+              <li key={step} className="flex items-center gap-1.5 sm:gap-2.5">
                 <span
                   aria-current={isCurrent ? 'step' : undefined}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs sm:text-sm font-medium transition-all ${
                     isCurrent
-                      ? 'bg-[var(--brand)] text-white'
+                      ? 'bg-[var(--brand)] text-white shadow-xs ring-2 ring-[#1B4D3E]/15'
                       : isCompleted
                         ? 'bg-[var(--ok-bg)] text-[var(--ok-text)]'
-                        : 'bg-[var(--bg)] text-[var(--muted)]'
+                        : 'bg-white text-[var(--muted)] border border-[var(--border)]'
                   }`}
                 >
                   {isCompleted ? (
@@ -54,8 +54,8 @@ export function WorkflowStepper({ current, uiLang }: WorkflowStepperProps) {
                   <span>{label}</span>
                 </span>
                 {index < STEPS.length - 1 && (
-                  <span aria-hidden="true" className="text-xs text-[var(--muted)]">
-                    ›
+                  <span aria-hidden="true" className="text-sm font-medium text-[var(--border)]">
+                    /
                   </span>
                 )}
               </li>

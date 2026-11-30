@@ -50,9 +50,9 @@ const STATUS_META: Record<
 
 const ROW_BORDER: Record<FieldStatus, string> = {
   ok: 'border-[var(--border)] bg-[var(--card)]',
-  missing: 'border-[#E6C56A] bg-[#FFFDF7]',
-  ambiguous: 'border-[#E79A6B] bg-[#FFF9F4]',
-  invalid: 'border-[#E38D88] bg-[#FFF6F6]',
+  missing: 'border-[#E6C56A] border-l-4 border-l-[#D99B16] bg-[#FFFDF8]',
+  ambiguous: 'border-[#E79A6B] border-l-4 border-l-[#D96B27] bg-[#FFFAF5]',
+  invalid: 'border-[#E38D88] border-l-4 border-l-[#B3261E] bg-[#FFF7F7]',
 };
 
 export function FieldRow<T>({
@@ -80,7 +80,7 @@ export function FieldRow<T>({
       onMouseLeave={() => span && onHighlightSpan?.(null)}
       onFocus={() => span && onHighlightSpan?.(span)}
       onBlur={() => span && onHighlightSpan?.(null)}
-      className={`rounded-lg border p-3 transition-colors ${ROW_BORDER[status]}`}
+      className={`rounded-xl border p-3.5 shadow-2xs transition-colors ${ROW_BORDER[status]}`}
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         {htmlFor ? (
@@ -93,7 +93,7 @@ export function FieldRow<T>({
 
         <div className="flex flex-wrap items-center gap-1.5">
           {origin && (
-            <span className="inline-flex items-center rounded bg-[var(--bg)] px-2 py-0.5 text-xs font-medium text-[var(--muted)]">
+            <span className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
               {origin === 'derived' && ruleId ? `derived (${ruleId})` : origin}
             </span>
           )}
