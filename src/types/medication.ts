@@ -7,9 +7,11 @@ export interface Field<T> {
   status: FieldStatus;
   origin?: Origin;
   span?: [start: number, end: number]; // offsets into the NFC-normalised transcript
+  spans?: Array<[start: number, end: number]>; // all matched transcript spans (including repeats)
   ruleId?: string;                      // required when origin === 'derived', e.g. 'D1'
   note?: string;                        // human-readable reason shown in the UI
   candidates?: T[];                     // optional one-click choices when ambiguous
+  candidateSpans?: Array<[start: number, end: number]>; // parallel spans for each candidate
 }
 
 export type StrengthUnit = 'mg' | 'mcg' | 'g' | 'IU' | 'percent';

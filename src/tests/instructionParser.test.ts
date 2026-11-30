@@ -530,3 +530,105 @@ describe('Devanagari speech-to-text dictation variants', () => {
     expect(res.instruction.strength.value).toBeNull();
   });
 });
+
+describe('Task 1: multiple distinct spoken values & repeat handling', () => {
+  it('repro (a): conflicting doses "ek goli ... do goli" become ambiguous with candidates and multiple_values warning', () => {
+    const res = parseInstruction(
+      'paracetamol 500 mg subah ek goli shaam do goli khane ke baad 5 din',
+    );
+    expect(res.instruction.medicineName.value).toBe('paracetamol');
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res.instruction.dose.status).toBe('ambiguous');
+    expect(res.instruction.dose.value).toBeNull();
+    expect(res.instruction.dose.candidates).toEqual([
+      { amount: 1, form: 'tablet' },
+      { amount: 2, form: 'tablet' },
+    ]);
+    expect(res.instruction.dose.candidateSpans).toHaveLength(2);
+    expect(
+      res.instruction.dose.candidateSpans!.map(([s, e]) => res.transcript.slice(s, e)),
+    ).toEqual(['ek goli', 'do goli']);
+    expect(res.warnings.some((w) => w.code === 'multiple_values')).toBe(true);
+    expect(res.warnings.some((w) => w.code === 'multiple_medicines')).toBe(false);
+  });
+
+  it('repro (b): Devanagari conflicting doses "एक गोली ... दो गोली" become ambiguous with candidates', () => {
+    const res = parseInstruction(
+      'पैरासिटामोल 500 एमजी सुबह एक गोली रात को दो गोली',
+    );
+    expect(res.instruction.medicineName.value).toBe('पैरासिटामोल');
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res.instruction.dose.status).toBe('ambiguous');
+    expect(res.instruction.dose.value).toBeNull();
+    expect(res.instruction.dose.candidates).toEqual([
+      { amount: 1, form: 'tablet' },
+      { amount: 2, form: 'tablet' },
+    ]);
+    expect(
+      res.instruction.dose.candidateSpans!.map(([s, e]) => res.transcript.slice(s, e)),
+    ).toEqual(['एक गोली', 'दो गोली']);
+    expect(res.warnings.some((w) => w.code === 'multiple_values')).toBe(true);
+  });
+
+  it('repro (c): conflicting durations "3 din aur 1 hafte" become ambiguous with candidates', () => {
+    const res = parseInstruction(
+      'paracetamol 500 mg ek goli subah khane ke baad 3 din aur 1 hafte',
+    );
+    expect(res.instruction.duration.status).toBe('ambiguous');
+    expect(res.instruction.duration.value).toBeNull();
+    expect(res.instruction.duration.candidates).toEqual([
+      { amount: 3, unit: 'day' },
+      { amount: 1, unit: 'week' },
+    ]);
+    expect(
+      res.instruction.duration.candidateSpans!.map(([s, e]) => res.transcript.slice(s, e)),
+    ).toEqual(['3 din', '1 hafte']);
+    expect(res.warnings.some((w) => w.code === 'multiple_values')).toBe(true);
+  });
+
+  it('handles conflicting routes, strengths (without multiple_medicines), and spoken frequencies', () => {
+    const routeRes = parseInstruction('drops 2 drops dono aankhon mein naak mein');
+    expect(routeRes.instruction.route.status).toBe('ambiguous');
+    expect(routeRes.instruction.route.value).toBeNull();
+    expect(routeRes.instruction.route.candidates).toEqual(['both_eyes', 'nose']);
+    expect(routeRes.warnings.some((w) => w.code === 'multiple_values')).toBe(true);
+
+    const strengthRes = parseInstruction('paracetamol 500 mg aur 650 mg ek tablet');
+    expect(strengthRes.instruction.strength.status).toBe('ambiguous');
+    expect(strengthRes.instruction.strength.value).toBeNull();
+    expect(strengthRes.instruction.strength.candidates).toEqual([
+      { amount: 500, unit: 'mg' },
+      { amount: 650, unit: 'mg' },
+    ]);
+    expect(strengthRes.warnings.some((w) => w.code === 'multiple_values')).toBe(true);
+    // No medicine name before the second strength -> must NOT emit multiple_medicines
+    expect(strengthRes.warnings.some((w) => w.code === 'multiple_medicines')).toBe(false);
+
+    const freqRes = parseInstruction('paracetamol ek tablet do baar aur teen baar');
+    expect(freqRes.instruction.frequency.status).toBe('ambiguous');
+    expect(freqRes.instruction.frequency.value).toBeNull();
+    expect(freqRes.instruction.frequency.candidates).toEqual([
+      { kind: 'times_per_day', n: 2 },
+      { kind: 'times_per_day', n: 3 },
+    ]);
+    expect(freqRes.warnings.some((w) => w.code === 'multiple_values')).toBe(true);
+  });
+
+  it('negative cases: identical repeats and single values do NOT trigger multiple_values or multiple_medicines', () => {
+    const res = parseInstruction(
+      'paracetamol 500 mg aur 500 mg subah ek tablet shaam ek tablet 5 din aur 5 din dono aankhon mein dono aankhon mein BD aur do baar',
+    );
+    expect(res.instruction.strength.status).toBe('ok');
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res.instruction.dose.status).toBe('ok');
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.duration.status).toBe('ok');
+    expect(res.instruction.duration.value).toEqual({ amount: 5, unit: 'day' });
+    expect(res.instruction.route.status).toBe('ok');
+    expect(res.instruction.route.value).toBe('both_eyes');
+    expect(res.instruction.frequency.status).toBe('ok');
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.warnings.some((w) => w.code === 'multiple_values')).toBe(false);
+    expect(res.warnings.some((w) => w.code === 'multiple_medicines')).toBe(false);
+  });
+});

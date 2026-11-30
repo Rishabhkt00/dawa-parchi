@@ -5,6 +5,7 @@ import type { FieldStatus, Origin } from '../types/medication';
 interface CandidateOption<T> {
   label: string;
   value: T;
+  span?: [number, number];
 }
 
 interface FieldRowProps<T> {
@@ -17,7 +18,7 @@ interface FieldRowProps<T> {
   note?: string;
   span?: [number, number];
   candidates?: CandidateOption<T>[];
-  onSelectCandidate?: (value: T) => void;
+  onSelectCandidate?: (value: T, span?: [number, number]) => void;
   onHighlightSpan?: (span: [number, number] | null) => void;
   children: ReactNode;
 }
@@ -119,7 +120,9 @@ export function FieldRow<T>({
             <button
               key={idx}
               type="button"
-              onClick={() => onSelectCandidate(cand.value)}
+              onClick={() => onSelectCandidate(cand.value, cand.span)}
+              onMouseEnter={() => cand.span && onHighlightSpan?.(cand.span)}
+              onMouseLeave={() => onHighlightSpan?.(span ?? null)}
               className="dp-touch rounded-md border border-[var(--brand)] bg-white px-3 py-1.5 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--ok-bg)]"
             >
               {cand.label}

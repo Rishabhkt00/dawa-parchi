@@ -279,19 +279,42 @@ export function InstructionForm({
     });
   };
 
-  const doseCandidates = (instruction.dose.candidates ?? []).map((cand) => ({
+  const strengthCandidates = (instruction.strength.candidates ?? []).map((cand, idx) => ({
+    label: cand.text
+      ? cand.text
+      : `${cand.amount ?? '?'} ${cand.unit ?? '(unit not stated)'}`,
+    value: cand,
+    span: instruction.strength.candidateSpans?.[idx],
+  }));
+
+  const doseCandidates = (instruction.dose.candidates ?? []).map((cand, idx) => ({
     label: `${cand.amount} ${cand.form}`,
     value: cand,
+    span: instruction.dose.candidateSpans?.[idx],
   }));
 
-  const frequencyCandidates = (instruction.frequency.candidates ?? []).map((cand) => ({
+  const frequencyCandidates = (instruction.frequency.candidates ?? []).map((cand, idx) => ({
     label: cand.kind === 'as_needed' ? 'When needed (SOS)' : `${cand.n} per day`,
     value: cand,
+    span: instruction.frequency.candidateSpans?.[idx],
   }));
 
-  const foodCandidates = (instruction.food.candidates ?? []).map((cand) => ({
+  const foodCandidates = (instruction.food.candidates ?? []).map((cand, idx) => ({
     label: FOOD_OPTIONS.find((f) => f.value === cand)?.label ?? cand,
     value: cand,
+    span: instruction.food.candidateSpans?.[idx],
+  }));
+
+  const durationCandidates = (instruction.duration.candidates ?? []).map((cand, idx) => ({
+    label: `${cand.amount} ${cand.unit}${cand.amount === 1 ? '' : 's'}`,
+    value: cand,
+    span: instruction.duration.candidateSpans?.[idx],
+  }));
+
+  const routeCandidates = (instruction.route.candidates ?? []).map((cand, idx) => ({
+    label: ROUTE_OPTIONS.find((r) => r.value === cand)?.label ?? cand,
+    value: cand,
+    span: instruction.route.candidateSpans?.[idx],
   }));
 
   return (
@@ -326,6 +349,18 @@ export function InstructionForm({
         origin={instruction.strength.origin}
         note={instruction.strength.note}
         span={instruction.strength.span}
+        candidates={strengthCandidates}
+        onSelectCandidate={(val, selectedSpan) => {
+          const validation = validateManualStrength(val);
+          onUpdateField('strength', {
+            value: val,
+            status: validation.status,
+            origin: 'manual',
+            span: selectedSpan,
+            spans: instruction.strength.spans,
+            note: validation.note,
+          });
+        }}
         onHighlightSpan={onHighlightSpan}
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -383,12 +418,14 @@ export function InstructionForm({
         note={instruction.dose.note}
         span={instruction.dose.span}
         candidates={doseCandidates}
-        onSelectCandidate={(val) => {
+        onSelectCandidate={(val, selectedSpan) => {
           const validation = validateManualDose(val);
           onUpdateField('dose', {
             value: val,
             status: validation.status,
             origin: 'manual',
+            span: selectedSpan,
+            spans: instruction.dose.spans,
             note: validation.note,
           });
         }}
@@ -444,12 +481,14 @@ export function InstructionForm({
         note={instruction.frequency.note}
         span={instruction.frequency.span}
         candidates={frequencyCandidates}
-        onSelectCandidate={(val) => {
+        onSelectCandidate={(val, selectedSpan) => {
           const validation = validateManualFrequency(val);
           onUpdateField('frequency', {
             value: val,
             status: validation.status,
             origin: 'manual',
+            span: selectedSpan,
+            spans: instruction.frequency.spans,
             note: validation.note,
           });
         }}
@@ -542,11 +581,13 @@ export function InstructionForm({
         note={instruction.food.note}
         span={instruction.food.span}
         candidates={foodCandidates}
-        onSelectCandidate={(val) => {
+        onSelectCandidate={(val, selectedSpan) => {
           onUpdateField('food', {
             value: val,
             status: 'ok',
             origin: 'manual',
+            span: selectedSpan,
+            spans: instruction.food.spans,
           });
         }}
         onHighlightSpan={onHighlightSpan}
@@ -584,6 +625,18 @@ export function InstructionForm({
           origin={instruction.duration.origin}
           note={instruction.duration.note}
           span={instruction.duration.span}
+          candidates={durationCandidates}
+          onSelectCandidate={(val, selectedSpan) => {
+            const validation = validateManualDuration(val);
+            onUpdateField('duration', {
+              value: val,
+              status: validation.status,
+              origin: 'manual',
+              span: selectedSpan,
+              spans: instruction.duration.spans,
+              note: validation.note,
+            });
+          }}
           onHighlightSpan={onHighlightSpan}
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -631,6 +684,16 @@ export function InstructionForm({
           origin={instruction.route.origin}
           note={instruction.route.note}
           span={instruction.route.span}
+          candidates={routeCandidates}
+          onSelectCandidate={(val, selectedSpan) => {
+            onUpdateField('route', {
+              value: val,
+              status: 'ok',
+              origin: 'manual',
+              span: selectedSpan,
+              spans: instruction.route.spans,
+            });
+          }}
           onHighlightSpan={onHighlightSpan}
         >
           <select

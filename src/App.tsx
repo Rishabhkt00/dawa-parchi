@@ -204,14 +204,24 @@ export function App({ speechService: injectedSpeechService, printService: inject
   const highlights: TranscriptSpanHighlight[] = useMemo(() => {
     if (!state.hasProcessed) return [];
     const list: TranscriptSpanHighlight[] = [];
+    const seenSpans = new Set<string>();
+    const addSpan = (field: string, label: string, span: [number, number] | undefined) => {
+      if (!span) return;
+      const key = `${span[0]}:${span[1]}`;
+      if (seenSpans.has(key)) return;
+      seenSpans.add(key);
+      list.push({ field, label, span });
+    };
     const entries: Array<[keyof MedicationInstruction, string]> = [
       ['medicineName', 'Medicine'], ['strength', 'Strength'], ['dose', 'Dose'],
       ['route', 'Route'], ['frequency', 'Frequency'], ['times', 'Times'],
       ['food', 'Food'], ['duration', 'Duration'], ['extra', 'Extra'],
     ];
     for (const [key, label] of entries) {
-      const span = state.instruction[key].span;
-      if (span) list.push({ field: key, label, span });
+      const f = state.instruction[key];
+      addSpan(key, label, f.span);
+      for (const s of f.spans ?? []) addSpan(key, label, s);
+      for (const s of f.candidateSpans ?? []) addSpan(key, label, s);
     }
     return list;
   }, [state.hasProcessed, state.instruction]);

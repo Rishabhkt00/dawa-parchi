@@ -218,4 +218,37 @@ describe('Confirmation flow — App integration', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /CONFIRM & GENERATE LABEL/i })).toBeInTheDocument();
   });
+
+  it('Task 1 UI: highlights all conflicting spans, blocks confirm until resolved, and lets pharmacist pick a candidate', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const textarea = screen.getByLabelText(/Transcript \(editable\)/i);
+    await user.type(
+      textarea,
+      'paracetamol 500 mg subah ek goli shaam do goli khane ke baad 3 din aur 1 hafte',
+    );
+    await user.click(screen.getByRole('button', { name: 'Process' }));
+
+    // Both conflicting dose and duration spans stay highlighted in Matched phrases
+    const matchedRegion = screen.getByLabelText('Matched transcript phrases');
+    expect(matchedRegion).toHaveTextContent('ek goli');
+    expect(matchedRegion).toHaveTextContent('do goli');
+    expect(matchedRegion).toHaveTextContent('3 din');
+    expect(matchedRegion).toHaveTextContent('1 hafte');
+
+    // Confirm must be disabled while dose & duration are unacknowledged ambiguous fields
+    const confirmBtn = screen.getByRole('button', { name: /CONFIRM & GENERATE LABEL/i });
+    expect(confirmBtn).toBeDisabled();
+
+    // Pick candidates directly in InstructionForm
+    await user.click(screen.getByRole('button', { name: '2 tablet' }));
+    await user.click(screen.getByRole('button', { name: '1 week' }));
+
+    expect(confirmBtn).toBeEnabled();
+    await user.click(confirmBtn);
+    const label = screen.getByTestId('dp-label');
+    expect(label).toHaveTextContent('2 tablets');
+    expect(label).toHaveTextContent('1 week');
+  });
 });

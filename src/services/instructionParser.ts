@@ -6,6 +6,7 @@ import {
 } from '../data/instructionDictionary';
 import type {
   DoseForm,
+  DoseValue,
   DurationValue,
   FoodKey,
   FrequencyValue,
@@ -14,6 +15,7 @@ import type {
   PhraseKey,
   RouteKey,
   StrengthUnit,
+  StrengthValue,
   TimeOfDay,
   UnparsedToken,
 } from '../types/medication';
@@ -77,6 +79,29 @@ function matchPhraseAt(
 
 function isFillerToken(token: TranscriptToken): boolean {
   return FILLER_SET.has(token.norm);
+}
+
+function dedupeSpoken<T, E extends { span: [number, number] }>(
+  entries: E[],
+  toValue: (e: E) => T,
+  toKey: (v: T) => string,
+): {
+  distinct: Array<{ entry: E; value: T }>;
+  allSpans: Array<[number, number]>;
+} {
+  const seen = new Set<string>();
+  const distinct: Array<{ entry: E; value: T }> = [];
+  const allSpans: Array<[number, number]> = [];
+  for (const entry of entries) {
+    allSpans.push(entry.span);
+    const value = toValue(entry);
+    const key = toKey(value);
+    if (!seen.has(key)) {
+      seen.add(key);
+      distinct.push({ entry, value });
+    }
+  }
+  return { distinct, allSpans };
 }
 
 function isConcentrationLookahead(items: MatchItem[], idx: number): boolean {
@@ -463,43 +488,131 @@ export function parseInstruction(rawInput: string): ParseResult {
 
     // Step 3: Populate fields (preserving provenance S2)
     if (strengths.length > 0) {
-      const s0 = strengths[0];
-      instruction.strength = {
-        value: { amount: s0.amount, unit: s0.unit },
-        status: s0.status,
-        origin: 'spoken',
-        span: s0.span,
-        note: s0.note,
-      };
+      const { distinct, allSpans } = dedupeSpoken(
+        strengths,
+        (s) => ({ amount: s.amount, unit: s.unit }) as StrengthValue,
+        (v) => `${v.amount ?? 'null'}:${v.unit ?? 'null'}`,
+      );
+      if (distinct.length === 1) {
+        const s0 = distinct[0].entry;
+        instruction.strength = {
+          value: distinct[0].value,
+          status: s0.status,
+          origin: 'spoken',
+          span: s0.span,
+          spans: allSpans,
+          note: s0.note,
+        };
+      } else {
+        instruction.strength = {
+          value: null,
+          status: 'ambiguous',
+          origin: 'spoken',
+          span: distinct[0].entry.span,
+          spans: allSpans,
+          note: 'multiple strength values mentioned, please choose',
+          candidates: distinct.map((d) => d.value),
+          candidateSpans: distinct.map((d) => d.entry.span),
+        };
+        warnings.push({
+          code: 'multiple_values',
+          message: 'Multiple strengths mentioned; please choose one.',
+          span: distinct[1].entry.span,
+        });
+      }
     }
 
     if (doses.length > 0) {
-      const d0 = doses[0];
-      instruction.dose = {
-        value: { amount: d0.amount, form: d0.form },
-        status: d0.status,
-        origin: 'spoken',
-        span: d0.span,
-        note: d0.note,
-        candidates: d0.candidates,
-      };
+      const { distinct, allSpans } = dedupeSpoken(
+        doses,
+        (d) => ({ amount: d.amount, form: d.form }) as DoseValue,
+        (v) => `${v.amount}:${v.form}`,
+      );
+      if (distinct.length === 1) {
+        const d0 = distinct[0].entry;
+        instruction.dose = {
+          value: distinct[0].value,
+          status: d0.status,
+          origin: 'spoken',
+          span: d0.span,
+          spans: allSpans,
+          note: d0.note,
+          candidates: d0.candidates,
+          candidateSpans: d0.candidates ? d0.candidates.map(() => d0.span) : undefined,
+        };
+      } else {
+        const expandedCandidates: DoseValue[] = [];
+        const expandedSpans: Array<[number, number]> = [];
+        const seenExpanded = new Set<string>();
+        for (const item of distinct) {
+          const opts = item.entry.candidates ?? [item.value];
+          for (const opt of opts) {
+            const k = `${opt.amount}:${opt.form}`;
+            if (!seenExpanded.has(k)) {
+              seenExpanded.add(k);
+              expandedCandidates.push(opt);
+              expandedSpans.push(item.entry.span);
+            }
+          }
+        }
+        instruction.dose = {
+          value: null,
+          status: 'ambiguous',
+          origin: 'spoken',
+          span: distinct[0].entry.span,
+          spans: allSpans,
+          note: 'multiple doses mentioned, please choose',
+          candidates: expandedCandidates,
+          candidateSpans: expandedSpans,
+        };
+        warnings.push({
+          code: 'multiple_values',
+          message: 'Multiple dose values mentioned; please choose one.',
+          span: distinct[1].entry.span,
+        });
+      }
     }
 
     if (routes.length > 0) {
-      const r0 = routes[0];
-      instruction.route = {
-        value: r0.key,
-        status: 'ok',
-        origin: 'spoken',
-        span: r0.span,
-      };
+      const { distinct, allSpans } = dedupeSpoken(
+        routes,
+        (r) => r.key,
+        (v) => v,
+      );
+      if (distinct.length === 1) {
+        instruction.route = {
+          value: distinct[0].value,
+          status: 'ok',
+          origin: 'spoken',
+          span: distinct[0].entry.span,
+          spans: allSpans,
+        };
+      } else {
+        instruction.route = {
+          value: null,
+          status: 'ambiguous',
+          origin: 'spoken',
+          span: distinct[0].entry.span,
+          spans: allSpans,
+          note: 'multiple routes mentioned, please choose',
+          candidates: distinct.map((d) => d.value),
+          candidateSpans: distinct.map((d) => d.entry.span),
+        };
+        warnings.push({
+          code: 'multiple_values',
+          message: 'Multiple routes mentioned; please choose one.',
+          span: distinct[1].entry.span,
+        });
+      }
     }
 
     // Times
     const uniqueTimes: TimeOfDay[] = [];
+    const allTimeSpans: Array<[number, number]> = [];
     let firstTimeSpan: [number, number] | undefined;
     let timeNote: string | undefined;
     for (const tm of timeMatches) {
+      allTimeSpans.push(tm.span);
       if (!firstTimeSpan) firstTimeSpan = tm.span;
       if (!uniqueTimes.includes(tm.key)) {
         uniqueTimes.push(tm.key);
@@ -521,51 +634,80 @@ export function parseInstruction(rawInput: string): ParseResult {
         status: 'ok',
         origin: 'spoken',
         span: firstTimeSpan,
+        spans: allTimeSpans,
         note: timeNote,
       };
     }
 
     // Food (D3: never derived; conflicting phrases -> ambiguous)
-    const uniqueFoods: FoodKey[] = [];
-    for (const fm of foodMatches) {
-      if (!uniqueFoods.includes(fm.key)) {
-        uniqueFoods.push(fm.key);
-      }
-    }
-    if (uniqueFoods.length === 1) {
+    const { distinct: distinctFoods, allSpans: allFoodSpans } = dedupeSpoken(
+      foodMatches,
+      (fm) => fm.key,
+      (v) => v,
+    );
+    if (distinctFoods.length === 1) {
       instruction.food = {
-        value: uniqueFoods[0],
+        value: distinctFoods[0].value,
         status: 'ok',
         origin: 'spoken',
-        span: foodMatches[0].span,
+        span: distinctFoods[0].entry.span,
+        spans: allFoodSpans,
       };
-    } else if (uniqueFoods.length > 1) {
+    } else if (distinctFoods.length > 1) {
       instruction.food = {
         value: null,
         status: 'ambiguous',
         origin: 'spoken',
-        span: foodMatches[0].span,
+        span: distinctFoods[0].entry.span,
+        spans: allFoodSpans,
         note: 'conflicting food timing phrases, please choose',
-        candidates: uniqueFoods,
+        candidates: distinctFoods.map((d) => d.value),
+        candidateSpans: distinctFoods.map((d) => d.entry.span),
       };
     }
 
     // Duration
     if (durations.length > 0) {
-      const dur0 = durations[0];
-      instruction.duration = {
-        value: dur0.value,
-        status: dur0.status,
-        origin: 'spoken',
-        span: dur0.span,
-        note: dur0.note,
-      };
+      const { distinct, allSpans } = dedupeSpoken(
+        durations,
+        (d) => d.value,
+        (v) => `${v.amount}:${v.unit}`,
+      );
+      if (distinct.length === 1) {
+        const dur0 = distinct[0].entry;
+        instruction.duration = {
+          value: dur0.value,
+          status: dur0.status,
+          origin: 'spoken',
+          span: dur0.span,
+          spans: allSpans,
+          note: dur0.note,
+        };
+      } else {
+        instruction.duration = {
+          value: null,
+          status: 'ambiguous',
+          origin: 'spoken',
+          span: distinct[0].entry.span,
+          spans: allSpans,
+          note: 'multiple durations mentioned, please choose',
+          candidates: distinct.map((d) => d.value),
+          candidateSpans: distinct.map((d) => d.entry.span),
+        };
+        warnings.push({
+          code: 'multiple_values',
+          message: 'Multiple durations mentioned; please choose one.',
+          span: distinct[1].entry.span,
+        });
+      }
     }
 
     // Extra phrases
     if (extraPhrases.length > 0) {
       const phrases: PhraseKey[] = [];
+      const extraSpans: Array<[number, number]> = [];
       for (const ep of extraPhrases) {
+        extraSpans.push(ep.span);
         if (!phrases.includes(ep.key)) phrases.push(ep.key);
       }
       instruction.extra = {
@@ -573,6 +715,7 @@ export function parseInstruction(rawInput: string): ParseResult {
         status: 'ok',
         origin: 'spoken',
         span: extraPhrases[0].span,
+        spans: extraSpans,
       };
     }
 
@@ -588,49 +731,75 @@ export function parseInstruction(rawInput: string): ParseResult {
     }
 
     if (spokenFrequencies.length > 0) {
-      const f0 = spokenFrequencies[0];
-      if (
-        f0.value.kind === 'times_per_day' &&
-        uniqueTimes.length > 0 &&
-        f0.value.n !== uniqueTimes.length
-      ) {
-        // D1 conflict
-        const derivedFreq: FrequencyValue = {
-          kind: 'times_per_day',
-          n: uniqueTimes.length,
-        };
+      const { distinct, allSpans } = dedupeSpoken(
+        spokenFrequencies,
+        (sf) => sf.value,
+        (v) => (v.kind === 'as_needed' ? 'as_needed' : `times:${v.n}`),
+      );
+      if (distinct.length > 1) {
         instruction.frequency = {
           value: null,
           status: 'ambiguous',
           origin: 'spoken',
-          span: f0.span,
-          note: `Spoken frequency (${f0.value.n} per day) conflicts with ${uniqueTimes.length} stated times`,
-          candidates: [f0.value, derivedFreq],
+          span: distinct[0].entry.span,
+          spans: allSpans,
+          note: 'multiple frequencies mentioned, please choose',
+          candidates: distinct.map((d) => d.value),
+          candidateSpans: distinct.map((d) => d.entry.span),
         };
         warnings.push({
-          code: 'conflicting_frequency',
-          message: 'Spoken frequency conflicts with stated times of day.',
-          span: f0.span,
+          code: 'multiple_values',
+          message: 'Multiple frequency values mentioned; please choose one.',
+          span: distinct[1].entry.span,
         });
       } else {
-        let status: 'ok' | 'ambiguous' | 'invalid' = 'ok';
-        let note = f0.note;
-        if (f0.value.kind === 'times_per_day') {
-          if (f0.value.n <= 0) {
-            status = 'invalid';
-            note = 'Enter a number greater than zero.';
-          } else if (f0.value.n > SANITY_LIMITS.frequencyTimesPerDayMax) {
-            status = 'ambiguous';
-            note = 'unusually large, please check';
+        const f0 = distinct[0].entry;
+        if (
+          f0.value.kind === 'times_per_day' &&
+          uniqueTimes.length > 0 &&
+          f0.value.n !== uniqueTimes.length
+        ) {
+          // D1 conflict
+          const derivedFreq: FrequencyValue = {
+            kind: 'times_per_day',
+            n: uniqueTimes.length,
+          };
+          instruction.frequency = {
+            value: null,
+            status: 'ambiguous',
+            origin: 'spoken',
+            span: f0.span,
+            spans: allSpans,
+            note: `Spoken frequency (${f0.value.n} per day) conflicts with ${uniqueTimes.length} stated times`,
+            candidates: [f0.value, derivedFreq],
+            candidateSpans: firstTimeSpan ? [f0.span, firstTimeSpan] : [f0.span],
+          };
+          warnings.push({
+            code: 'conflicting_frequency',
+            message: 'Spoken frequency conflicts with stated times of day.',
+            span: f0.span,
+          });
+        } else {
+          let status: 'ok' | 'ambiguous' | 'invalid' = 'ok';
+          let note = f0.note;
+          if (f0.value.kind === 'times_per_day') {
+            if (f0.value.n <= 0) {
+              status = 'invalid';
+              note = 'Enter a number greater than zero.';
+            } else if (f0.value.n > SANITY_LIMITS.frequencyTimesPerDayMax) {
+              status = 'ambiguous';
+              note = 'unusually large, please check';
+            }
           }
+          instruction.frequency = {
+            value: f0.value,
+            status,
+            origin: 'spoken',
+            span: f0.span,
+            spans: allSpans,
+            note,
+          };
         }
-        instruction.frequency = {
-          value: f0.value,
-          status,
-          origin: 'spoken',
-          span: f0.span,
-          note,
-        };
       }
     } else if (bothTimesSpans.length > 0 && uniqueTimes.length === 0) {
       // D4: dono time / both times without explicit times
@@ -734,15 +903,20 @@ export function parseInstruction(rawInput: string): ParseResult {
       };
     }
 
-    // Multiple medicines check: >= 2 strengths OR (>= 2 doses with unconsumed name run before 2nd)
+    // Multiple medicines check: >= 2 strengths (with name run before 2nd) OR (>= 2 doses with name run before 2nd)
     if (!warnings.some((w) => w.code === 'multiple_medicines')) {
       if (strengths.length >= 2) {
-        warnings.push({
-          code: 'multiple_medicines',
-          message: 'Multiple medicines detected. Make one label per medicine.',
-          span: strengths[1].span,
-        });
-      } else if (doses.length >= 2) {
+        const secondStrengthStart = strengths[1].span[0];
+        const secondIdx = items.findIndex((it) => it.start === secondStrengthStart);
+        if (secondIdx > 0 && extractRunBackwardFrom(secondIdx)) {
+          warnings.push({
+            code: 'multiple_medicines',
+            message: 'Multiple medicines detected. Make one label per medicine.',
+            span: strengths[1].span,
+          });
+        }
+      }
+      if (!warnings.some((w) => w.code === 'multiple_medicines') && doses.length >= 2) {
         const secondDoseStart = doses[1].span[0];
         const secondIdx = items.findIndex((it) => it.start === secondDoseStart);
         if (secondIdx > 0 && extractRunBackwardFrom(secondIdx)) {
