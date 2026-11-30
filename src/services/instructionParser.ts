@@ -245,6 +245,11 @@ export function parseInstruction(rawInput: string): ParseResult {
     }> = [];
     const routes: Array<{ key: RouteKey; span: [number, number] }> = [];
     const extraPhrases: Array<{ key: PhraseKey; span: [number, number] }> = [];
+    const dosingNotations: Array<{
+      parts: number[];
+      span: [number, number];
+      form: DoseForm | null;
+    }> = [];
 
     // Step 2: Assign number roles and phrase roles
     for (let i = 0; i < items.length; i++) {
@@ -484,6 +489,28 @@ export function parseInstruction(rawInput: string): ParseResult {
           continue;
         }
       }
+
+      if (
+        item.kind === 'unmatched' &&
+        /^[012]-[012]-[012](?:-[012])?$/.test(item.token.norm)
+      ) {
+        const parts = item.token.norm.split('-').map(Number);
+        if (parts.some((p) => p > 0)) {
+          consumedItemIndices.add(i);
+          let attachedForm: DoseForm | null = null;
+          const next = items[i + 1];
+          if (next && next.kind === 'phrase' && next.phrase.category === 'dose_form') {
+            attachedForm = next.phrase.key as DoseForm;
+            consumedItemIndices.add(i + 1);
+          }
+          dosingNotations.push({
+            parts,
+            span: [item.start, attachedForm && next ? next.end : item.end],
+            form: attachedForm,
+          });
+          continue;
+        }
+      }
     }
 
     // Step 3: Populate fields (preserving provenance S2)
@@ -606,7 +633,7 @@ export function parseInstruction(rawInput: string): ParseResult {
       }
     }
 
-    // Times
+    // Times (spoken time words + derived 1-0-1 / 1-1-1-1 notation)
     const uniqueTimes: TimeOfDay[] = [];
     const allTimeSpans: Array<[number, number]> = [];
     let firstTimeSpan: [number, number] | undefined;
@@ -628,15 +655,100 @@ export function parseInstruction(rawInput: string): ParseResult {
         });
       }
     }
+
+    let notationDerivedTimes = false;
+    for (const dn of dosingNotations) {
+      const slotMap: TimeOfDay[] =
+        dn.parts.length === 3
+          ? ['morning', 'afternoon', 'night']
+          : ['morning', 'afternoon', 'evening', 'night'];
+      allTimeSpans.push(dn.span);
+      if (!firstTimeSpan) firstTimeSpan = dn.span;
+      dn.parts.forEach((amt, slotIdx) => {
+        if (amt > 0) {
+          const slot = slotMap[slotIdx];
+          if (!uniqueTimes.includes(slot)) {
+            uniqueTimes.push(slot);
+          }
+        }
+      });
+      notationDerivedTimes = true;
+    }
+
     if (uniqueTimes.length > 0) {
+      const derivedOnlyFromNotation = timeMatches.length === 0 && notationDerivedTimes;
       instruction.times = {
         value: uniqueTimes,
         status: 'ok',
-        origin: 'spoken',
+        origin: derivedOnlyFromNotation ? 'derived' : 'spoken',
+        ruleId: derivedOnlyFromNotation ? 'D5' : undefined,
         span: firstTimeSpan,
         spans: allTimeSpans,
-        note: timeNote,
+        note: derivedOnlyFromNotation
+          ? 'derived from 1-0-1 notation'
+          : timeNote ?? (notationDerivedTimes ? 'derived from 1-0-1 notation' : undefined),
       };
+    }
+
+    // Notation differing non-zero amounts (e.g. 1-0-2) -> ambiguous dose with candidate amounts
+    if (dosingNotations.length > 0) {
+      const notationAmounts: number[] = [];
+      let notationForm: DoseForm | null = null;
+      let firstNotationSpan: [number, number] | undefined;
+      for (const dn of dosingNotations) {
+        if (!firstNotationSpan) firstNotationSpan = dn.span;
+        if (dn.form && !notationForm) notationForm = dn.form;
+        for (const amt of dn.parts) {
+          if (amt > 0 && !notationAmounts.includes(amt)) {
+            notationAmounts.push(amt);
+          }
+        }
+      }
+      if (notationAmounts.length > 1 && firstNotationSpan) {
+        const resolvedForm: DoseForm | null =
+          notationForm ?? instruction.dose.value?.form ?? null;
+        instruction.dose = {
+          value: null,
+          status: 'ambiguous',
+          origin: 'derived',
+          ruleId: 'D5',
+          span: firstNotationSpan,
+          spans: [
+            ...(instruction.dose.spans ?? []),
+            firstNotationSpan,
+          ],
+          note: 'dose amounts differ in 1-0-1 notation, please choose',
+          candidates: notationAmounts.map((amount) => ({ amount, form: resolvedForm })),
+          candidateSpans: notationAmounts.map(() => firstNotationSpan!),
+        };
+        warnings.push({
+          code: 'multiple_values',
+          message: 'Dose amounts differ in dosing notation; please choose one.',
+          span: firstNotationSpan,
+        });
+      } else if (
+        instruction.dose.status === 'missing' &&
+        notationAmounts.length === 1 &&
+        notationForm &&
+        firstNotationSpan
+      ) {
+        instruction.dose = {
+          value: { amount: notationAmounts[0], form: notationForm },
+          status: notationForm === 'spoon' ? 'ambiguous' : 'ok',
+          origin: 'derived',
+          ruleId: 'D5',
+          span: firstNotationSpan,
+          spans: [firstNotationSpan],
+          note: 'derived from 1-0-1 notation',
+          candidates:
+            notationForm === 'spoon'
+              ? [
+                  { amount: notationAmounts[0], form: 'teaspoon' },
+                  { amount: notationAmounts[0], form: 'tablespoon' },
+                ]
+              : undefined,
+        };
+      }
     }
 
     // Food (D3: never derived; conflicting phrases -> ambiguous)

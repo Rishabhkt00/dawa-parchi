@@ -157,6 +157,11 @@ export function Label({ snapshot, size }: LabelProps) {
                 {isHi ? EXTRA_HI.use_as_instructed : EXTRA_EN.use_as_instructed}
               </p>
             )}
+            {extra.value.phrases.includes('with_water') && (
+              <p className="dp-label__note" lang={lang}>
+                {isHi ? EXTRA_HI.with_water : EXTRA_EN.with_water}
+              </p>
+            )}
             {extra.value.customText?.trim() && (
               <p className="dp-label__note">{extra.value.customText.trim()}</p>
             )}

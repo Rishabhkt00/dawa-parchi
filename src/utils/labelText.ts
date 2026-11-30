@@ -62,15 +62,27 @@ export const ROUTE_HI: Record<RouteKey, string> = {
 export const EXTRA_EN = {
   shake_well: 'Shake well before use',
   use_as_instructed: 'Use only as instructed',
+  with_water: 'Take with water',
 } as const;
 
 export const EXTRA_HI = {
   shake_well: 'उपयोग से पहले अच्छी तरह हिलाएं',
   use_as_instructed: 'केवल निर्देशानुसार उपयोग करें',
+  with_water: 'पानी के साथ लें', // TODO-review
 } as const;
 
 /** Fractions spoken as words; "½" is read badly (or skipped) by most TTS voices. */
-function spokenDoseEn(n: number, form: DoseForm): string {
+function spokenAmountEn(n: number): string {
+  if (n === 0.25) return 'a quarter';
+  if (n === 0.5) return 'half';
+  if (n === 0.75) return 'three quarters';
+  if (n === 1.5) return 'one and a half';
+  if (n === 2.5) return 'two and a half';
+  return String(n);
+}
+
+function spokenDoseEn(n: number, form: DoseForm | null): string {
+  if (!form) return spokenAmountEn(n);
   const one = formatFormEn(1, form);
   if (n === 0.25) return `a quarter of a ${one}`;
   if (n === 0.5) return `half a ${one}`;
@@ -122,7 +134,7 @@ export function buildSpokenLabel(snapshot: ConfirmedSnapshot): string {
   if (dose.value) {
     parts.push(
       isHi
-        ? `खुराक: ${spokenAmountHi(dose.value.amount)} ${formatFormHi(dose.value.form)}`
+        ? `खुराक: ${spokenAmountHi(dose.value.amount)}${dose.value.form ? ` ${formatFormHi(dose.value.form)}` : ''}`
         : `Dose: ${spokenDoseEn(dose.value.amount, dose.value.form)}`,
     );
   }
@@ -154,6 +166,7 @@ export function buildSpokenLabel(snapshot: ConfirmedSnapshot): string {
     const extraText = isHi ? EXTRA_HI : EXTRA_EN;
     if (extra.value.phrases.includes('shake_well')) parts.push(extraText.shake_well);
     if (extra.value.phrases.includes('use_as_instructed')) parts.push(extraText.use_as_instructed);
+    if (extra.value.phrases.includes('with_water')) parts.push(extraText.with_water);
     if (extra.value.customText?.trim()) parts.push(extra.value.customText.trim());
   }
 

@@ -32,7 +32,7 @@ export type FoodKey = 'before_food' | 'after_food' | 'with_food' | 'empty_stomac
 
 export type RouteKey = 'both_eyes' | 'right_eye' | 'left_eye' | 'both_ears' | 'nose' | 'skin';
 
-export type PhraseKey = 'shake_well' | 'use_as_instructed';
+export type PhraseKey = 'shake_well' | 'use_as_instructed' | 'with_water';
 
 export interface StrengthValue {
   amount: number | null;
@@ -42,7 +42,7 @@ export interface StrengthValue {
 
 export interface DoseValue {
   amount: number; // may be 0.25, 0.5, 1.5 ...
-  form: DoseForm;
+  form: DoseForm | null;
 }
 
 export type FrequencyValue =

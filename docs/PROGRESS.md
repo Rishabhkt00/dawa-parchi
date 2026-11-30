@@ -37,4 +37,4 @@
   - Manual inputs for Medicine name, Strength (amount, unit, concentration text), Dose (amount, form), Frequency (times/day, SOS), Times checkboxes, Food timing buttons, Duration (amount, unit), Route select, Extra instructions, and Warning options/text.
 
 ## Open Issues
-- None yet.
+- Unreviewed new Hindi label string (`TODO-review`): `'पानी के साथ लें'` (`phrase.with_water`, added in Task 2).

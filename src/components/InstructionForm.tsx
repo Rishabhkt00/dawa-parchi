@@ -75,6 +75,7 @@ const ROUTE_OPTIONS: { value: RouteKey; label: string }[] = [
 const EXTRA_PHRASE_OPTIONS: { value: PhraseKey; label: string }[] = [
   { value: 'shake_well', label: 'Shake well before use' },
   { value: 'use_as_instructed', label: 'Use only as instructed' },
+  { value: 'with_water', label: 'Take with water' },
 ];
 
 export function InstructionForm({
@@ -129,7 +130,7 @@ export function InstructionForm({
       return;
     }
     const parsedAmount = Number(amountRaw);
-    const form = formRaw || 'tablet';
+    const form: DoseForm | null = formRaw || null;
     if (!amountRaw.trim()) {
       onUpdateField('dose', {
         value: null,
@@ -288,7 +289,7 @@ export function InstructionForm({
   }));
 
   const doseCandidates = (instruction.dose.candidates ?? []).map((cand, idx) => ({
-    label: `${cand.amount} ${cand.form}`,
+    label: cand.form ? `${cand.amount} ${cand.form}` : `${cand.amount} (select form)`,
     value: cand,
     span: instruction.dose.candidateSpans?.[idx],
   }));
@@ -442,7 +443,7 @@ export function InstructionForm({
             onChange={(e) =>
               handleDoseChange(
                 e.target.value,
-                instruction.dose.value?.form ?? 'tablet',
+                instruction.dose.value?.form ?? '',
               )
             }
             placeholder="1"

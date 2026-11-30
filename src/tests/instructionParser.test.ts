@@ -632,3 +632,82 @@ describe('Task 1: multiple distinct spoken values & repeat handling', () => {
     expect(res.warnings.some((w) => w.code === 'multiple_medicines')).toBe(false);
   });
 });
+
+describe('Task 2: dictionary gaps & 1-0-1 / 1-1-1-1 notation', () => {
+  it('parses "aadhi goli" and "aadhee goli" as 0.5 tablet', () => {
+    const r1 = parseInstruction('Paracetamol aadhi goli subah');
+    expect(r1.instruction.dose.value).toEqual({ amount: 0.5, form: 'tablet' });
+
+    const r2 = parseInstruction('Paracetamol aadhee goli raat ko');
+    expect(r2.instruction.dose.value).toEqual({ amount: 0.5, form: 'tablet' });
+  });
+
+  it('parses "dard hone par", "bukhar hone par", and "dard ho to" as as_needed', () => {
+    for (const phrase of ['dard hone par', 'bukhar hone par', 'dard ho to']) {
+      const res = parseInstruction(`Paracetamol 500 mg ek goli ${phrase}`);
+      expect(res.instruction.frequency.value).toEqual({ kind: 'as_needed' });
+    }
+  });
+
+  it('parses "paani ke saath" / "pani ke sath" as extra phrase with_water', () => {
+    const r1 = parseInstruction('Paracetamol 500 mg ek tablet paani ke saath');
+    expect(r1.instruction.extra.value?.phrases).toContain('with_water');
+
+    const r2 = parseInstruction('Paracetamol 500 mg ek tablet pani ke sath');
+    expect(r2.instruction.extra.value?.phrases).toContain('with_water');
+  });
+
+  it('parses 3-part and 4-part 0/1/2 dosing notation as derived times (D5) + D1 frequency', () => {
+    const r101 = parseInstruction('Paracetamol 500 mg 1-0-1');
+    expect(r101.instruction.times.value).toEqual(['morning', 'night']);
+    expect(r101.instruction.times.origin).toBe('derived');
+    expect(r101.instruction.times.ruleId).toBe('D5');
+    expect(r101.instruction.times.note).toBe('derived from 1-0-1 notation');
+    expect(r101.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(r101.instruction.frequency.origin).toBe('derived');
+    expect(r101.instruction.frequency.ruleId).toBe('D1');
+    expect(r101.instruction.dose.status).toBe('missing'); // no dose form spoken
+
+    const r111 = parseInstruction('Amoxicillin 500 mg 1-1-1');
+    expect(r111.instruction.times.value).toEqual(['morning', 'afternoon', 'night']);
+    expect(r111.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 3 });
+
+    const r001 = parseInstruction('Atorvastatin 10 mg 0-0-1');
+    expect(r001.instruction.times.value).toEqual(['night']);
+    expect(r001.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 1 });
+
+    const r100 = parseInstruction('Pantoprazole 40 mg 1-0-0');
+    expect(r100.instruction.times.value).toEqual(['morning']);
+    expect(r100.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 1 });
+
+    const r4 = parseInstruction('Paracetamol 500 mg 1-1-1-1');
+    expect(r4.instruction.times.value).toEqual(['morning', 'afternoon', 'evening', 'night']);
+    expect(r4.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 4 });
+  });
+
+  it('marks dose ambiguous with candidate amounts for differing notation like 1-0-2 without inventing a form', () => {
+    const rNoForm = parseInstruction('Paracetamol 500 mg 1-0-2');
+    expect(rNoForm.instruction.times.value).toEqual(['morning', 'night']);
+    expect(rNoForm.instruction.dose.status).toBe('ambiguous');
+    expect(rNoForm.instruction.dose.value).toBeNull();
+    expect(rNoForm.instruction.dose.candidates).toEqual([
+      { amount: 1, form: null },
+      { amount: 2, form: null },
+    ]);
+
+    const rWithForm = parseInstruction('Paracetamol 500 mg 1-0-2 tablet');
+    expect(rWithForm.instruction.dose.status).toBe('ambiguous');
+    expect(rWithForm.instruction.dose.candidates).toEqual([
+      { amount: 1, form: 'tablet' },
+      { amount: 2, form: 'tablet' },
+    ]);
+  });
+
+  it('rejects invalid notation outside 0/1/2 or wrong part count (e.g. 1-0-3 or 1-0-1-0-1)', () => {
+    const badDigit = parseInstruction('Paracetamol 1-0-3');
+    expect(badDigit.instruction.times.status).toBe('missing');
+
+    const badLength = parseInstruction('Paracetamol 1-0-1-0-1');
+    expect(badLength.instruction.times.status).toBe('missing');
+  });
+});

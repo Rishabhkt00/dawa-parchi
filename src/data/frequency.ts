@@ -59,8 +59,26 @@ export const FREQUENCY_ROWS: DictionaryRow<FrequencyDictKey>[] = [
   },
   {
     key: 'as_needed',
-    roman: ['when needed', 'zarurat padne par', 'jarurat padne par'],
-    devanagari: ['ज़रूरत पड़ने पर', 'जरूरत पड़ने पर', 'ज़रूरत के अनुसार', 'जरूरत के अनुसार', 'आवश्यकता पड़ने पर', 'आवश्यकतानुसार'],
+    roman: [
+      'when needed',
+      'zarurat padne par',
+      'jarurat padne par',
+      'dard hone par',
+      'bukhar hone par',
+      'bukhaar hone par',
+      'dard ho to',
+    ],
+    devanagari: [
+      'ज़रूरत पड़ने पर',
+      'जरूरत पड़ने पर',
+      'ज़रूरत के अनुसार',
+      'जरूरत के अनुसार',
+      'आवश्यकता पड़ने पर',
+      'आवश्यकतानुसार',
+      'दर्द होने पर',
+      'बुखार होने पर',
+      'दर्द हो तो',
+    ],
   },
   {
     key: 'as_needed',

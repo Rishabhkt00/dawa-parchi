@@ -119,7 +119,7 @@ export const NUMBER_WORDS: NumberWordEntry[] = [
 ];
 
 export const FRACTION_STANDALONE = {
-  aadha: { value: 0.5, roman: ['aadha', 'aadhe', 'adha', 'half'], devanagari: ['आधा', 'आधी', 'आधे'] },
+  aadha: { value: 0.5, roman: ['aadha', 'aadhe', 'aadhi', 'aadhee', 'adha', 'half'], devanagari: ['आधा', 'आधी', 'आधे'] },
   dedh: { value: 1.5, roman: ['dedh'], devanagari: ['डेढ़', 'डेढ'] },
   dhai: { value: 2.5, roman: ['dhai'], devanagari: ['ढाई'] },
 } as const;

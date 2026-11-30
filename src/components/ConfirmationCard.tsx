@@ -68,6 +68,7 @@ function fieldSummary(field: FieldKey, instruction: MedicationInstruction): stri
       const parts: string[] = [];
       if (ev.phrases.includes('shake_well')) parts.push('Shake well');
       if (ev.phrases.includes('use_as_instructed')) parts.push('As instructed');
+      if (ev.phrases.includes('with_water')) parts.push('Take with water');
       if (ev.customText?.trim()) parts.push(ev.customText.trim());
       return parts.join(', ');
     }

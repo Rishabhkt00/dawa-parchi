@@ -203,6 +203,21 @@ export function tokeniseTranscript(rawInput: string): {
       continue;
     }
 
+    // Preserve exact 3- or 4-part 0/1/2 dosing notation (e.g. 1-0-1, 1-1-1-1, 1-0-2)
+    if (prev !== '-' && prev !== '–' && prev !== '—') {
+      const rest = transcript.slice(i);
+      const notationMatch =
+        /^([012\u0966-\u0968](?:-[012\u0966-\u0968]){2,3})(?=$|[\s,.;:!?()[\]{}"'“”‘’।॥–—])/.exec(
+          rest,
+        );
+      if (notationMatch) {
+        const matched = notationMatch[1];
+        pushToken(matched, i, i + matched.length);
+        i += matched.length;
+        continue;
+      }
+    }
+
     const start = i;
     while (i < len) {
       const curr = transcript[i];

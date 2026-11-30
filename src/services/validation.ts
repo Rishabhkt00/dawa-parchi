@@ -73,6 +73,9 @@ export function validateManualDose(
   if (value.amount > SANITY_LIMITS.doseAmountMax) {
     return { status: 'ambiguous', note: 'unusually large, please check' };
   }
+  if (!value.form) {
+    return { status: 'ambiguous', note: 'dose form not stated, please select' };
+  }
   if (value.form === 'spoon') {
     return {
       status: 'ambiguous',

@@ -14,6 +14,7 @@ export function formatFraction(n: number): string {
 
 export function formatDoseEn(dose: DoseValue): string {
   const amount = formatFraction(dose.amount);
+  if (!dose.form) return amount;
   const form = formatFormEn(dose.amount, dose.form);
   return `${amount} ${form}`;
 }
@@ -48,6 +49,7 @@ export function formatFormHi(form: DoseForm): string {
 
 export function formatDoseHi(dose: DoseValue): string {
   const amount = formatFraction(dose.amount);
+  if (!dose.form) return amount;
   const form = formatFormHi(dose.form);
   return `${amount} ${form}`;
 }

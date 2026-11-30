@@ -18,6 +18,11 @@ export const EXTRA_PHRASE_ROWS: DictionaryRow<PhraseKey>[] = [
     roman: ['as directed', 'as instructed'],
     devanagari: ['निर्देशानुसार'],
   },
+  {
+    key: 'with_water',
+    roman: ['paani ke saath', 'pani ke sath', 'paani ke sath', 'pani ke saath', 'with water'],
+    devanagari: ['पानी के साथ'],
+  },
 ];
 
 export const MULTIPLE_MEDICINE_CUES: DictionaryRow<'multiple_medicines'>[] = [

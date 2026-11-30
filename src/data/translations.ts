@@ -39,6 +39,11 @@ export const TRANSLATIONS: Record<string, TranslationEntry> = {
     hi: 'केवल निर्देशानुसार उपयोग करें',
     reviewed: false,
   },
+  'phrase.with_water': {
+    en: 'Take with water',
+    hi: 'पानी के साथ लें', // TODO-review
+    reviewed: false,
+  },
   'freq.as_needed': { en: 'When needed', hi: 'ज़रूरत पड़ने पर', reviewed: false },
   'freq.once': { en: 'Once a day', hi: 'दिन में 1 बार', reviewed: false },
   'freq.twice': { en: 'Twice a day', hi: 'दिन में 2 बार', reviewed: false },
