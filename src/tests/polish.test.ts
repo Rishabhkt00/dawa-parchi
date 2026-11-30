@@ -79,3 +79,22 @@ describe('buildSessionTranscript (mobile)', () => {
     );
   });
 });
+
+describe('iPhone dictation: unit glued to the next number', () => {
+  it('splits "mg1" into strength unit and dose', () => {
+    for (const t of [
+      'Paracetamol 500 mg1 tablet morning and evening after meals for 5 days',
+      'Paracetamol 500mg1 tablet morning and evening after meals for 5 days',
+    ]) {
+      const { instruction } = parseInstruction(t);
+      expect(instruction.medicineName.value).toBe('Paracetamol');
+      expect(instruction.strength.value).toMatchObject({ amount: 500, unit: 'mg' });
+      expect(instruction.dose.value).toMatchObject({ amount: 1, form: 'tablet' });
+    }
+  });
+
+  it('leaves letter+digit medicine names verbatim (S3)', () => {
+    expect(parseInstruction('Vitamin B12 500 mcg1 tablet').instruction.medicineName.value).toBe('Vitamin B12');
+    expect(parseInstruction('Calcium D3 1 tablet').instruction.medicineName.value).toBe('Calcium D3');
+  });
+});

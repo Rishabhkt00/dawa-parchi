@@ -116,6 +116,18 @@ export function tokeniseTranscript(rawInput: string): {
       return;
     }
 
+    // Split a strength unit glued to the NEXT number, as iPhone dictation writes
+    // "500 mg, 1 tablet" -> "500 mg1 tablet" or "500mg1 tablet": "mg1" -> "mg" + "1".
+    // Only these unit letters are split; other letter+digit words (e.g. "B12", "D3")
+    // are left untouched so medicine names stay verbatim (S3).
+    const unitThenNumber = /^((?:\d+(?:\.\d+)?)?(?:mg|mcg|gm|iu|ml))(\d+(?:\.\d+)?)$/i.exec(raw);
+    if (unitThenNumber) {
+      const headLen = unitThenNumber[1].length;
+      pushToken(raw.slice(0, headLen), start, start + headLen);
+      pushToken(raw.slice(headLen), start + headLen, end);
+      return;
+    }
+
     // Split attached numeric + known strength/dose/duration suffix like "500mg", "5ml", "5din", "1tab", "500एमजी"
     const norm = normaliseTokenText(raw);
     const attachedMatch =
