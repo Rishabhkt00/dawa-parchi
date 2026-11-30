@@ -1,7 +1,6 @@
 # Dawa Parchi — Build Progress
 
 ## Project Info
-- **Workspace:** `/Users/rony/.gemini/antigravity/scratch/dawa-parchi`
 - **Node.js:** `v26.13.0`
 - **npm:** `11.20.0`
 
@@ -13,9 +12,9 @@
 | 2 | Speech and parsing | Done | Yes (61/61 tests) | `fc22744` |
 | 3 | Verification and label | Done | Yes (61/61 tests) | `1d69e38` |
 | 4 | Printing and polish | Done | Yes (61 unit + 12 E2E) | Phase 4 commit |
+| 5 | Hackathon polish: intro, read aloud, mobile speech | Done | Pending local run | — |
 
 ## Decisions & Assumptions
-- Workspace created inside `/Users/rony/.gemini/antigravity/scratch/dawa-parchi` since no active workspace was attached.
 - Using Tailwind CSS v4 (`@tailwindcss/vite`) for app UI and pure hand-written CSS in millimetres (`src/styles/label.css`) for the label and print output.
 - Missing medicine name is a deliberate `block` validation level because a label without medicine identity is clinically meaningless.
 - Dose heuristic for `number` directly after medicine name followed by a dose form: `<= 10` is treated as dose with review note ("read as dose, please check"); `> 10` is ambiguous strength (`unit: null`, dose missing, note "could be strength or quantity").

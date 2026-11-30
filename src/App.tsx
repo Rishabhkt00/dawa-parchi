@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { ConfirmationCard } from './components/ConfirmationCard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
+import { HeroIntro } from './components/HeroIntro';
 import { InstructionForm } from './components/InstructionForm';
 import { Label } from './components/Label';
 import { LabelPreview, RecentLabels } from './components/LabelPreview';
@@ -12,6 +13,7 @@ import { StatusBanner } from './components/StatusBanner';
 import type { TranscriptSpanHighlight } from './components/TranscriptEditor';
 import { VoiceInput } from './components/VoiceInput';
 import { WorkflowStepper } from './components/WorkflowStepper';
+import { PRIMARY_DEMO_SAMPLE } from './data/demoSamples';
 import { parseInstruction } from './services/instructionParser';
 import { BrowserPrintService, type PrintService } from './services/printing';
 import {
@@ -58,6 +60,7 @@ export function App({ speechService: injectedSpeechService, printService: inject
     source: TranscriptSource;
   } | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [heroHidden, setHeroHidden] = useState(false);
 
   const transcriptRef = useRef<HTMLTextAreaElement | null>(null);
   const speechLangRef = useRef<SpeechLanguage>(state.settings.speechLanguage);
@@ -237,6 +240,14 @@ export function App({ speechService: injectedSpeechService, printService: inject
           onAction={speechErrorRetryable ? handleStartSpeech : undefined}
           onDismiss={() => { setSpeechErrorRetryable(false); dispatch({ type: 'SET_BANNER', message: null }); }}
         />
+
+        {!heroHidden && (
+          <HeroIntro
+            uiLang={uiLang}
+            onTryDemo={() => handleLoadPrimaryDemo(PRIMARY_DEMO_SAMPLE.transcript)}
+            onDismiss={() => setHeroHidden(true)}
+          />
+        )}
 
         {pendingReprocess && (
           <div role="alertdialog" aria-modal="true" aria-labelledby="reprocess-dialog-title" className="mb-4 rounded-xl border-2 border-[var(--ambiguous-text)] bg-[var(--ambiguous-bg)] p-4">

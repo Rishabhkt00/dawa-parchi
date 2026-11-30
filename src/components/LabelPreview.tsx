@@ -1,6 +1,13 @@
-import { Download, Eye, X } from 'lucide-react';
+import { Download, Eye, Square, Volume2, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Label } from './Label';
+import {
+  BrowserReadAloudService,
+  type ReadAloudService,
+  type ReadAloudState,
+} from '../services/speechSynthesis';
+import { buildSpokenLabel } from '../utils/labelText';
 import type { ConfirmedSnapshot, LabelSize, RecentLabelEntry } from '../types/medication';
 
 interface LabelPreviewProps {
@@ -9,9 +16,39 @@ interface LabelPreviewProps {
   onPrint: () => void;
   onEdit: () => void;
   printLock: boolean;
+  readAloudService?: ReadAloudService;
 }
 
-export function LabelPreview({ snapshot, size, onPrint, onEdit, printLock }: LabelPreviewProps) {
+export function LabelPreview({ snapshot, size, onPrint, onEdit, printLock, readAloudService }: LabelPreviewProps) {
+  const readAloud = useMemo(() => readAloudService ?? new BrowserReadAloudService(), [readAloudService]);
+  const [readState, setReadState] = useState<ReadAloudState>('idle');
+  const [, setVoicesVersion] = useState(0);
+  const lang = snapshot.labelLanguage;
+  const spokenText = useMemo(() => buildSpokenLabel(snapshot), [snapshot]);
+  const canRead = readAloud.isSupported();
+  const hasVoice = canRead && readAloud.hasVoiceFor(lang);
+
+  // Voices load asynchronously in most browsers; re-render when they arrive.
+  useEffect(() => readAloud.onVoicesChanged(() => setVoicesVersion((v) => v + 1)), [readAloud]);
+
+  // Never keep reading an old label: stop when the snapshot changes or the preview closes.
+  useEffect(() => {
+    return () => {
+      readAloud.stop();
+      setReadState('idle');
+    };
+  }, [readAloud, snapshot.hash]);
+
+  const toggleRead = () => {
+    if (readState !== 'idle') {
+      readAloud.stop();
+      setReadState('idle');
+      return;
+    }
+    readAloud.speak(spokenText, lang, setReadState);
+  };
+
+  const readLabel = lang === 'hi' ? 'सुनाएं' : 'Read aloud';
   return (
     <div className="dp-card p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -19,7 +56,22 @@ export function LabelPreview({ snapshot, size, onPrint, onEdit, printLock }: Lab
           <h2 className="m-0 text-base font-bold text-[var(--navy)]">Label Preview</h2>
           <p className="m-0 text-xs text-[var(--muted)]">Thermal slip preview ({size})</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleRead}
+            disabled={!canRead}
+            aria-pressed={readState !== 'idle'}
+            title={canRead ? 'Read the confirmed label aloud for the patient' : 'This browser cannot read text aloud'}
+            className="dp-touch inline-flex items-center gap-2 rounded-lg border border-[var(--brand)] bg-white px-3.5 py-2 text-sm font-semibold text-[var(--brand)] transition-colors hover:bg-[var(--ok-bg)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {readState === 'idle' ? (
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Square className="h-4 w-4" aria-hidden="true" />
+            )}
+            {readState === 'speaking' ? 'Stop reading' : readState === 'starting' ? 'Starting…' : readLabel}
+          </button>
           <button
             type="button"
             onClick={onEdit}
@@ -46,6 +98,17 @@ export function LabelPreview({ snapshot, size, onPrint, onEdit, printLock }: Lab
           </ErrorBoundary>
         </div>
       </div>
+
+      {readState === 'speaking' && (
+        <p className="mt-3 mb-0 text-xs font-medium text-[var(--ok-text)]" aria-live="polite">
+          Reading the confirmed label aloud…
+        </p>
+      )}
+      {canRead && !hasVoice && lang === 'hi' && (
+        <p className="mt-3 mb-0 text-xs font-medium text-[var(--missing-text)]">
+          No Hindi voice is installed on this device, so read-aloud may sound wrong. Edge and Chrome include Hindi voices.
+        </p>
+      )}
 
       <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--muted)]">
         This app cannot confirm a printer is attached. The operating system print dialog will open. The label will only print if a compatible printer is connected and selected.

@@ -141,6 +141,32 @@ export function scoreSpeechAlternative(text: string): number {
   return score;
 }
 
+/**
+ * Phones and tablets. Mobile speech engines (Android Chrome in particular) misbehave
+ * in continuous mode: they re-send earlier text inside later final results, or end
+ * the session silently. On these devices we listen for one utterance per tap.
+ */
+export function isMobileSpeechDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true;
+  // iPadOS reports itself as a Mac.
+  return /Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1;
+}
+
+/**
+ * Some mobile engines deliver cumulative finals ("paracetamol", then
+ * "paracetamol 500 mg"). Returns only the part of `next` not already sent.
+ */
+export function stripRepeatedPrefix(previous: string, next: string): string {
+  const prev = previous.trim().toLowerCase();
+  const nxt = next.trim();
+  if (!prev) return nxt;
+  if (nxt.toLowerCase() === prev) return '';
+  if (nxt.toLowerCase().startsWith(prev + ' ')) return nxt.slice(prev.length).trim();
+  return nxt;
+}
+
 function pickBestAlternative(result: SpeechRecognitionResult): string {
   const first = (result[0]?.transcript ?? '').trim();
   if (result.length <= 1) return first;
@@ -247,14 +273,16 @@ export class WebSpeechService implements SpeechService {
     this.hadError = false;
     this.setState('requesting');
 
+    const mobile = isMobileSpeechDevice();
     const instance = new Ctor();
-    instance.continuous = true;
+    instance.continuous = !mobile;
     instance.interimResults = true;
-    instance.maxAlternatives = 5;
+    instance.maxAlternatives = mobile ? 1 : 5;
     instance.lang = opts.lang;
 
     let processedFinalCount = 0;
     let pendingInterim = '';
+    let sentFinalText = '';
 
     instance.onstart = () => {
       if (this.recognition !== instance) return;
@@ -298,7 +326,12 @@ export class WebSpeechService implements SpeechService {
 
       this.interimCb?.(pendingInterim);
       if (finalParts.length > 0) {
-        this.finalCb?.(finalParts.join(' '));
+        const joined = finalParts.join(' ');
+        const fresh = mobile ? stripRepeatedPrefix(sentFinalText, joined) : joined;
+        if (fresh) {
+          sentFinalText = sentFinalText ? `${sentFinalText} ${fresh}` : fresh;
+          this.finalCb?.(fresh);
+        }
       }
     };
 
@@ -320,10 +353,10 @@ export class WebSpeechService implements SpeechService {
       if (this.recognition !== instance) return;
       // Rescue unfinalized interim text on Safari/WebKit when recognition ends cleanly.
       if (!this.hadError && pendingInterim) {
-        const flushed = pendingInterim;
+        const flushed = mobile ? stripRepeatedPrefix(sentFinalText, pendingInterim) : pendingInterim;
         pendingInterim = '';
         this.interimCb?.('');
-        this.finalCb?.(flushed);
+        if (flushed) this.finalCb?.(flushed);
       } else {
         pendingInterim = '';
         this.interimCb?.('');

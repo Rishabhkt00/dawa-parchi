@@ -44,7 +44,7 @@ npm run dev
 | `npm run preview` | Serve `dist/` on port 5173 |
 | `npm run typecheck` | `tsc --noEmit` strict check |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest unit + integration tests (61 tests) |
+| `npm test` | Vitest unit + integration tests |
 | `npm run e2e` | Playwright E2E (Chromium, requires `npm run build` first) |
 | `node scripts/verify-print.mjs` | Post-build safety checks |
 
@@ -92,6 +92,18 @@ Uses the **Web Speech API** (`SpeechRecognition`) with language `hi-IN` / `en-IN
 
 > **Note (S9):** The app never claims speech recognition is working unless it has actually received a result from the browser API. If the browser does not support speech recognition, the input falls back to typed entry.
 
+On phones and tablets, speech engines (especially Android Chrome) repeat or drop words in continuous mode, so the app listens for **one sentence per tap** there and removes text the engine re-sends. Phone microphones only work on an `https://` site (for example the Vercel deployment), not on a local network address.
+
+---
+
+## Read Aloud
+
+After the pharmacist confirms the label, **Read aloud / सुनाएं** speaks it in the label language (Hindi `hi-IN` or English `en-IN`) using the browser's built-in text-to-speech, for patients who cannot read.
+
+- The spoken text is built only from the confirmed snapshot, using the same wording as the printed label (`src/utils/labelText.ts`), so it never says anything the label does not (S1). Missing fields are skipped (S6).
+- "Reading…" is shown only after the browser reports that speech actually started (S9).
+- If the device has no Hindi voice installed, the app says so. Edge and Chrome on Windows/Android include Hindi voices.
+
 ---
 
 ## Parsing
@@ -129,6 +141,7 @@ Labels are rendered in CSS with **mm units** (58 mm or 80 mm width). They print 
 | **No drug name validation** | The app does not validate, autocorrect, or cross-reference medicine names against any database. The pharmacist is solely responsible for verifying the medicine name. |
 | **No clinical advice** | This app does not provide dosing advice. All instruction fields come from the pharmacist's spoken input. |
 | **ESC/POS printing: Planned** | Direct thermal printer control via ESC/POS is planned but not yet implemented. Current printing uses the OS print dialog. |
+| **Read-aloud voice quality** | Depends on the voices installed on the device. Pronunciation of medicine names is not checked. |
 | **Session-only history** | Recent labels are stored in memory only. Closing the tab clears history. |
 | **No offline installation** | The app requires a browser. No PWA/service worker is included in this version. |
 

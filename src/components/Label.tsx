@@ -7,7 +7,17 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import '../styles/label.css';
-import type { ConfirmedSnapshot, FoodKey, LabelSize, RouteKey, TimeOfDay } from '../types/medication';
+import type { ConfirmedSnapshot, LabelSize, TimeOfDay } from '../types/medication';
+import {
+  EXTRA_EN,
+  EXTRA_HI,
+  FOOD_EN,
+  FOOD_HI,
+  ROUTE_EN,
+  ROUTE_HI,
+  TIME_EN,
+  TIME_HI,
+} from '../utils/labelText';
 import {
   formatDoseEn,
   formatDoseHi,
@@ -22,57 +32,11 @@ interface LabelProps {
   size: LabelSize;
 }
 
-const FOOD_EN: Record<FoodKey, string> = {
-  before_food: 'Before food',
-  after_food: 'After food',
-  with_food: 'With food',
-  empty_stomach: 'Empty stomach',
-};
-
-const FOOD_HI: Record<FoodKey, string> = {
-  before_food: 'खाने से पहले',
-  after_food: 'खाने के बाद',
-  with_food: 'खाने के साथ',
-  empty_stomach: 'खाली पेट',
-};
-
 const TIME_ICONS: Record<TimeOfDay, React.ReactNode> = {
   morning: <Clock className="dp-label__icon" aria-hidden="true" strokeWidth={2.5} />,
   afternoon: <Clock className="dp-label__icon" aria-hidden="true" strokeWidth={2.5} />,
   evening: <Clock className="dp-label__icon" aria-hidden="true" strokeWidth={2.5} />,
   night: <Clock className="dp-label__icon" aria-hidden="true" strokeWidth={2.5} />,
-};
-
-const TIME_EN: Record<TimeOfDay, string> = {
-  morning: 'Morning',
-  afternoon: 'Afternoon',
-  evening: 'Evening',
-  night: 'Night',
-};
-
-const TIME_HI: Record<TimeOfDay, string> = {
-  morning: 'सुबह',
-  afternoon: 'दोपहर',
-  evening: 'शाम',
-  night: 'रात',
-};
-
-const ROUTE_EN: Record<RouteKey, string> = {
-  both_eyes: 'In both eyes',
-  right_eye: 'In the right eye',
-  left_eye: 'In the left eye',
-  both_ears: 'In both ears',
-  nose: 'In the nose',
-  skin: 'Apply on the skin',
-};
-
-const ROUTE_HI: Record<RouteKey, string> = {
-  both_eyes: 'दोनों आँखों में',
-  right_eye: 'दाहिनी आँख में',
-  left_eye: 'बाईं आँख में',
-  both_ears: 'दोनों कानों में',
-  nose: 'नाक में',
-  skin: 'त्वचा पर लगाएं',
 };
 
 export function Label({ snapshot, size }: LabelProps) {
@@ -185,12 +149,12 @@ export function Label({ snapshot, size }: LabelProps) {
             <p className="dp-label__field-heading">{isHi ? 'ध्यान दें' : 'Note'}</p>
             {extra.value.phrases.includes('shake_well') && (
               <p className="dp-label__note" lang={lang}>
-                {isHi ? 'उपयोग से पहले अच्छी तरह हिलाएं' : 'Shake well before use'}
+                {isHi ? EXTRA_HI.shake_well : EXTRA_EN.shake_well}
               </p>
             )}
             {extra.value.phrases.includes('use_as_instructed') && (
               <p className="dp-label__note" lang={lang}>
-                {isHi ? 'केवल निर्देशानुसार उपयोग करें' : 'Use only as instructed'}
+                {isHi ? EXTRA_HI.use_as_instructed : EXTRA_EN.use_as_instructed}
               </p>
             )}
             {extra.value.customText?.trim() && (

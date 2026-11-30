@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { parseInstruction } from '../services/instructionParser';
+import { stripRepeatedPrefix } from '../services/speechRecognition';
+import { createEmptyInstruction } from '../services/validation';
+import type { ConfirmedSnapshot, LabelLanguage, MedicationInstruction } from '../types/medication';
+import { buildSpokenLabel } from '../utils/labelText';
+
+function snapshotOf(instruction: MedicationInstruction, labelLanguage: LabelLanguage): ConfirmedSnapshot {
+  return { instruction, labelLanguage, acknowledged: [], hash: 'test', confirmedAt: 0 };
+}
+
+describe('buildSpokenLabel (read aloud)', () => {
+  const demo = parseInstruction('Paracetamol 500 mg, ek tablet subah aur shaam, khane ke baad, paanch din.');
+
+  it('reads every printed field in English', () => {
+    const text = buildSpokenLabel(snapshotOf(demo.instruction, 'en'));
+    expect(text).toContain('Paracetamol, 500 mg');
+    expect(text).toContain('Dose: 1 tablet');
+    expect(text).toContain('Morning and Evening');
+    expect(text).toContain('Twice a day');
+    expect(text).toContain('After food');
+    expect(text).toContain('Duration: 5 days');
+  });
+
+  it('reads in Hindi and keeps the medicine name verbatim (S3)', () => {
+    const text = buildSpokenLabel(snapshotOf(demo.instruction, 'hi'));
+    expect(text.startsWith('Paracetamol, 500 mg')).toBe(true);
+    expect(text).toContain('खुराक: 1 गोली');
+    expect(text).toContain('सुबह और शाम');
+    expect(text).toContain('खाने के बाद');
+    expect(text).toContain('अवधि: 5 दिन');
+  });
+
+  it('speaks fractions as words', () => {
+    const instruction = createEmptyInstruction();
+    instruction.medicineName = { value: 'Cetirizine', status: 'ok', origin: 'manual' };
+    instruction.dose = { value: { amount: 0.5, form: 'tablet' }, status: 'ok', origin: 'manual' };
+    expect(buildSpokenLabel(snapshotOf(instruction, 'hi'))).toContain('आधी गोली');
+    expect(buildSpokenLabel(snapshotOf(instruction, 'en'))).toContain('Dose: half a tablet');
+  });
+
+  it('skips missing fields instead of filling them (S6)', () => {
+    const instruction = createEmptyInstruction();
+    instruction.medicineName = { value: 'Paracetamol', status: 'ok', origin: 'manual' };
+    expect(buildSpokenLabel(snapshotOf(instruction, 'en'))).toBe('Paracetamol.');
+  });
+});
+
+describe('stripRepeatedPrefix (mobile speech dedupe)', () => {
+  it('drops text the engine already sent', () => {
+    expect(stripRepeatedPrefix('paracetamol', 'Paracetamol 500 mg')).toBe('500 mg');
+    expect(stripRepeatedPrefix('paracetamol 500 mg', 'paracetamol 500 mg')).toBe('');
+  });
+
+  it('keeps genuinely new text', () => {
+    expect(stripRepeatedPrefix('', 'ek tablet')).toBe('ek tablet');
+    expect(stripRepeatedPrefix('paracetamol', 'subah shaam')).toBe('subah shaam');
+    // "paracetamolx" is not a repeat of "paracetamol"
+    expect(stripRepeatedPrefix('paracetamol', 'paracetamolx 500')).toBe('paracetamolx 500');
+  });
+});
