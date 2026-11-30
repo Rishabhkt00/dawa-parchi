@@ -5,16 +5,16 @@ export const DURATION_ROWS: DictionaryRow<DurationValue['unit']>[] = [
   {
     key: 'day',
     roman: ['din tak', 'din', 'days', 'day'],
-    devanagari: ['दिन तक', 'दिन'],
+    devanagari: ['दिनों तक', 'दिन तक', 'दिनों', 'दिन'],
   },
   {
     key: 'week',
     roman: ['hafte tak', 'hafta', 'hafte', 'weeks', 'week'],
-    devanagari: ['हफ़्ते तक', 'हफ्ते तक', 'हफ्ता', 'हफ़्ते', 'हफ्ते', 'सप्ताह'],
+    devanagari: ['हफ़्तों तक', 'हफ्तों तक', 'हफ़्ते तक', 'हफ्ते तक', 'सप्ताह तक', 'हफ़्तों', 'हफ्तों', 'हफ्ता', 'हफ़्ते', 'हफ्ते', 'सप्ताह'],
   },
   {
     key: 'month',
     roman: ['mahine tak', 'mahina', 'mahine', 'months', 'month'],
-    devanagari: ['महीने तक', 'महीना', 'महीने'],
+    devanagari: ['महीनों तक', 'महीने तक', 'महीनों', 'महीना', 'महीने'],
   },
 ];

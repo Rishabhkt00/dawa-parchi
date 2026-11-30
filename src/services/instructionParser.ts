@@ -656,6 +656,15 @@ export function parseInstruction(rawInput: string): ParseResult {
     const extractRunBackwardFrom = (anchorIndex: number): number[] | null => {
       const indices: number[] = [];
       let p = anchorIndex - 1;
+      // Skip connecting fillers immediately before the anchor (e.g. "पैरासिटामोल की एक गोली")
+      while (p >= 0 && !consumedItemIndices.has(p)) {
+        const it = items[p];
+        if (it.kind === 'unmatched' && isFillerToken(it.token)) {
+          p--;
+          continue;
+        }
+        break;
+      }
       while (p >= 0) {
         if (consumedItemIndices.has(p)) break;
         const it = items[p];

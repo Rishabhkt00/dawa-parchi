@@ -5,21 +5,21 @@ export const FOOD_ROWS: DictionaryRow<FoodKey>[] = [
   {
     key: 'before_food',
     roman: ['khane se pehle', 'khane ke pehle', 'before food', 'before meals', 'before eating'],
-    devanagari: ['खाने से पहले'],
+    devanagari: ['खाना खाने से पहले', 'खाने से पहले', 'खाने के पहले', 'भोजन से पहले', 'नाश्ते से पहले'],
   },
   {
     key: 'after_food',
     roman: ['khane ke baad', 'khane k baad', 'after food', 'after meals', 'after eating'],
-    devanagari: ['खाने के बाद'],
+    devanagari: ['खाना खाने के बाद', 'खाने के बाद', 'भोजन के बाद', 'नाश्ते के बाद'],
   },
   {
     key: 'with_food',
     roman: ['khane ke saath', 'khane ke sath', 'with food', 'with meals'],
-    devanagari: ['खाने के साथ'],
+    devanagari: ['खाना खाने के साथ', 'खाने के साथ', 'भोजन के साथ'],
   },
   {
     key: 'empty_stomach',
     roman: ['khali pet', 'khaali pet', 'empty stomach'],
-    devanagari: ['खाली पेट'],
+    devanagari: ['खाली पेट', 'भूखे पेट'],
   },
 ];

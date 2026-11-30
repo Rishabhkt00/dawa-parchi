@@ -431,3 +431,39 @@ describe('Hindi numbers & fractions (section 7.1)', () => {
     }
   });
 });
+
+describe('Devanagari speech-to-text dictation variants', () => {
+  it('parses एमजी, टेबलेट, खाना खाने के बाद, दिनों तक, and connecting की filler', () => {
+    const res = parseInstruction(
+      'पैरासिटामोल 500 एमजी की एक टेबलेट सुबह और शाम खाना खाने के बाद 5 दिनों तक लें',
+    );
+    expect(res.instruction.medicineName.value).toBe('पैरासिटामोल');
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.food.value).toBe('after_food');
+    expect(res.instruction.duration.value).toEqual({ amount: 5, unit: 'day' });
+    expect(res.unparsed).toEqual([]);
+  });
+
+  it('parses medicineName followed by की + dose without strength', () => {
+    const res = parseInstruction('अमोक्सिसिलिन की एक गोली सोते समय खाली पेट');
+    expect(res.instruction.medicineName.value).toBe('अमोक्सिसिलिन');
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.times.value).toEqual(['night']);
+    expect(res.instruction.food.value).toBe('empty_stomach');
+  });
+
+  it('parses attached Devanagari unit 500एमजी and 5एमएल', () => {
+    const res1 = parseInstruction('डोलो 500एमजी एक गोली जरूरत पड़ने पर');
+    expect(res1.instruction.medicineName.value).toBe('डोलो');
+    expect(res1.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res1.instruction.frequency.value).toEqual({ kind: 'as_needed' });
+
+    const res2 = parseInstruction('सिरप 5एमएल दिन में तीन बार');
+    expect(res2.instruction.medicineName.value).toBe('सिरप');
+    expect(res2.instruction.dose.value).toEqual({ amount: 5, form: 'ml' });
+    expect(res2.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 3 });
+  });
+});

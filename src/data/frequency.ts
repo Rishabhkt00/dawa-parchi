@@ -12,7 +12,7 @@ export const FREQUENCY_ROWS: DictionaryRow<FrequencyDictKey>[] = [
   {
     key: '1_per_day',
     roman: ['once daily', 'once a day', 'roz ek baar', 'din mein ek baar'],
-    devanagari: ['रोज़ एक बार', 'रोज एक बार', 'दिन में एक बार'],
+    devanagari: ['रोज़ एक बार', 'रोज एक बार', 'हर रोज़ एक बार', 'हर रोज एक बार', 'दिन में एक बार', 'दिन भर में एक बार'],
   },
   {
     key: '1_per_day',
@@ -60,7 +60,7 @@ export const FREQUENCY_ROWS: DictionaryRow<FrequencyDictKey>[] = [
   {
     key: 'as_needed',
     roman: ['when needed', 'zarurat padne par', 'jarurat padne par'],
-    devanagari: ['ज़रूरत पड़ने पर', 'जरूरत पड़ने पर'],
+    devanagari: ['ज़रूरत पड़ने पर', 'जरूरत पड़ने पर', 'ज़रूरत के अनुसार', 'जरूरत के अनुसार', 'आवश्यकता पड़ने पर', 'आवश्यकतानुसार'],
   },
   {
     key: 'as_needed',
@@ -81,6 +81,6 @@ export const FREQUENCY_REPEAT_UNITS: DictionaryRow<'repeat_per_day'>[] = [
   {
     key: 'repeat_per_day',
     roman: ['times a day', 'times daily', 'baar'],
-    devanagari: ['बार'],
+    devanagari: ['बार', 'टाइम', 'दफा', 'दफ़ा'],
   },
 ];

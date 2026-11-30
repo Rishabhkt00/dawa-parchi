@@ -115,9 +115,9 @@ export function tokeniseTranscript(rawInput: string): {
       return;
     }
 
-    // Split attached numeric + known strength/dose suffix like "500mg" or "5ml"
+    // Split attached numeric + known strength/dose suffix like "500mg", "5ml", "500एमजी", "5एमएल"
     const norm = normaliseTokenText(raw);
-    const attachedMatch = /^(\d+(?:\.\d+)?)(mg|mcg|gm|g|iu|ml)$/i.exec(norm);
+    const attachedMatch = /^(\d+(?:\.\d+)?)(mg|mcg|gm|g|iu|ml|एमजी|मिग्रा|मिलीग्राम|एमसीजी|एमएल|मिली|जीएम|ग्राम)$/i.exec(norm);
     if (attachedMatch) {
       const numLen = attachedMatch[1].length;
       const numRaw = raw.slice(0, numLen);

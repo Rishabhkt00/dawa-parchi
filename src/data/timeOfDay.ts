@@ -12,27 +12,27 @@ export const TIME_OF_DAY_ROWS: DictionaryRow<TimeOfDay>[] = [
   {
     key: 'morning',
     roman: ['subah', 'subha', 'savere', 'morning'],
-    devanagari: ['सुबह', 'सवेरे'],
+    devanagari: ['सुबह को', 'सुबह में', 'सुबह', 'सवेरे', 'मॉर्निंग'],
   },
   {
     key: 'afternoon',
     roman: ['dopahar ko', 'dopahar', 'afternoon'],
-    devanagari: ['दोपहर को', 'दोपहर'],
+    devanagari: ['दोपहर को', 'दोपहर में', 'दोपहर', 'आफ्टरनून'],
   },
   {
     key: 'evening',
     roman: ['shaam ko', 'shaam', 'sham', 'evening'],
-    devanagari: ['शाम को', 'शाम'],
+    devanagari: ['शाम को', 'शाम में', 'शाम', 'इवनिंग'],
   },
   {
     key: 'night',
     roman: ['raat ko', 'raat', 'night'],
-    devanagari: ['रात को', 'रात'],
+    devanagari: ['रात को', 'रात में', 'रात', 'नाइट'],
   },
   {
     key: 'night',
     roman: ['before sleeping', 'sone se pehle', 'bedtime'],
-    devanagari: ['सोने से पहले'],
+    devanagari: ['सोने से पहले', 'सोने के पहले', 'सोते समय', 'सोते वक्त'],
     note: 'mapped from bedtime wording, please review',
   },
   {
