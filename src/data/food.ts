@@ -4,12 +4,12 @@ import type { DictionaryRow } from './timeOfDay';
 export const FOOD_ROWS: DictionaryRow<FoodKey>[] = [
   {
     key: 'before_food',
-    roman: ['khane se pehle', 'khane ke pehle', 'before food', 'before meals', 'before eating'],
+    roman: ['khane se pehle', 'khane se pahle', 'khane ke pehle', 'khane ke pahle', 'before food', 'before meals', 'before eating'],
     devanagari: ['खाना खाने से पहले', 'खाने से पहले', 'खाने के पहले', 'भोजन से पहले', 'नाश्ते से पहले'],
   },
   {
     key: 'after_food',
-    roman: ['khane ke baad', 'khane k baad', 'after food', 'after meals', 'after eating'],
+    roman: ['khane ke baad', 'khane ke bad', 'khane k baad', 'khane k bad', 'after food', 'after meals', 'after eating'],
     devanagari: ['खाना खाने के बाद', 'खाने के बाद', 'भोजन के बाद', 'नाश्ते के बाद'],
   },
   {

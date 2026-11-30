@@ -11,12 +11,12 @@ export interface DictionaryRow<K extends string = string> {
 export const TIME_OF_DAY_ROWS: DictionaryRow<TimeOfDay>[] = [
   {
     key: 'morning',
-    roman: ['subah', 'subha', 'savere', 'morning'],
+    roman: ['subah', 'subha', 'suba', 'savere', 'morning'],
     devanagari: ['सुबह को', 'सुबह में', 'सुबह', 'सवेरे', 'मॉर्निंग'],
   },
   {
     key: 'afternoon',
-    roman: ['dopahar ko', 'dopahar', 'afternoon'],
+    roman: ['dopahar ko', 'dopahar', 'dophar', 'dopher', 'afternoon'],
     devanagari: ['दोपहर को', 'दोपहर में', 'दोपहर', 'आफ्टरनून'],
   },
   {
@@ -26,7 +26,7 @@ export const TIME_OF_DAY_ROWS: DictionaryRow<TimeOfDay>[] = [
   },
   {
     key: 'night',
-    roman: ['raat ko', 'raat', 'night'],
+    roman: ['raat ko', 'raat', 'rat ko', 'rat', 'night'],
     devanagari: ['रात को', 'रात में', 'रात', 'नाइट'],
   },
   {
