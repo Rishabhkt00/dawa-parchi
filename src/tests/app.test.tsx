@@ -1,0 +1,40 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import App from '../App';
+
+describe('Phase 1 Core Interface', () => {
+  it('renders header, stepper, voice input shell, and instruction form', () => {
+    render(<App />);
+    expect(screen.getByRole('heading', { name: /Dawa Parchi/i })).toBeInTheDocument();
+    expect(screen.getByText(/Browser printing \(printer not detected by the app\)/i)).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: /Workflow progress/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Transcript \(editable\)/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Medicine name/i)).toBeInTheDocument();
+  });
+
+  it('fills transcript with Demo tag when Load demo is clicked', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Load demo' }));
+
+    const textarea = screen.getByLabelText(/Transcript \(editable\)/i) as HTMLTextAreaElement;
+    expect(textarea.value).toBe(
+      'Paracetamol 500 mg, ek tablet subah aur shaam, khane ke baad, paanch din.',
+    );
+    expect(screen.getByText(/Source: Demo input, not from speech/i)).toBeInTheDocument();
+  });
+
+  it('supports manual entry in instruction fields and clears on Start new label', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const medInput = screen.getByLabelText(/Medicine name/i) as HTMLInputElement;
+    await user.type(medInput, 'Paracetamol');
+    expect(medInput.value).toBe('Paracetamol');
+
+    await user.click(screen.getByRole('button', { name: /Start new label/i }));
+    expect(medInput.value).toBe('');
+  });
+});

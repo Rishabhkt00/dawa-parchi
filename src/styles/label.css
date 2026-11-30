@@ -1,0 +1,161 @@
+/* Pure hand-written CSS in millimetres for thermal labels (screen preview + print). */
+.dp-label {
+  --label-paper-w: 58mm;
+  --label-content-w: 48mm;
+  --label-pad: 3mm;
+  --label-name-size: 16pt;
+  --label-strength-size: 12pt;
+  --label-dose-size: 15pt;
+  --label-body-size: 11pt;
+  --label-chip-size: 10pt;
+  --label-icon-size: 5mm;
+  --label-note-size: 9pt;
+  --label-footer-size: 7pt;
+
+  width: var(--label-paper-w);
+  max-width: 100%;
+  background: #FFFFFF;
+  color: #000000;
+  padding: var(--label-pad);
+  margin: 0 auto;
+  font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+  border: 0.4mm solid #000000;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.dp-label--80mm {
+  --label-paper-w: 80mm;
+  --label-content-w: 72mm;
+  --label-pad: 4mm;
+  --label-name-size: 20pt;
+  --label-strength-size: 14pt;
+  --label-dose-size: 18pt;
+  --label-body-size: 13pt;
+  --label-chip-size: 12pt;
+  --label-icon-size: 6mm;
+  --label-note-size: 10pt;
+  --label-footer-size: 8pt;
+}
+
+.dp-label [lang='hi'] {
+  line-height: 1.4;
+}
+
+.dp-label [lang='en'] {
+  line-height: 1.25;
+}
+
+.dp-label__inner {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+}
+
+.dp-label__brand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--label-footer-size);
+  font-weight: 700;
+  border-bottom: 0.4mm solid #000000;
+  padding-bottom: 1.2mm;
+}
+
+.dp-label__section {
+  border-bottom: 0.4mm solid #000000;
+  padding-bottom: 1.8mm;
+}
+
+.dp-label__name {
+  font-size: var(--label-name-size);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  margin: 0;
+}
+
+.dp-label__strength {
+  font-size: var(--label-strength-size);
+  font-weight: 500;
+  margin: 0.8mm 0 0 0;
+}
+
+.dp-label__field-heading {
+  font-size: var(--label-note-size);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 0.6mm 0;
+}
+
+.dp-label__dose {
+  font-size: var(--label-dose-size);
+  font-weight: 700;
+  margin: 0;
+}
+
+.dp-label__line {
+  font-size: var(--label-body-size);
+  font-weight: 500;
+  margin: 0.8mm 0 0 0;
+}
+
+.dp-label__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5mm;
+}
+
+.dp-label__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.2mm;
+  padding: 0.8mm 1.6mm;
+  border: 0.4mm solid #000000;
+  font-size: var(--label-chip-size);
+  font-weight: 700;
+}
+
+.dp-label__icon {
+  width: var(--label-icon-size);
+  height: var(--label-icon-size);
+  flex-shrink: 0;
+  color: #000000;
+}
+
+.dp-label__food-row {
+  display: flex;
+  align-items: center;
+  gap: 1.6mm;
+  font-size: var(--label-body-size);
+  font-weight: 700;
+}
+
+.dp-label__duration {
+  font-size: var(--label-body-size);
+  font-weight: 700;
+  margin: 0;
+}
+
+.dp-label__note {
+  font-size: var(--label-note-size);
+  font-weight: 500;
+  margin: 0;
+}
+
+.dp-label__footer {
+  font-size: var(--label-footer-size);
+  font-weight: 500;
+  padding-top: 0.5mm;
+  margin: 0;
+}
+
+@media print {
+  .dp-label {
+    border: none;
+    margin: 0;
+  }
+}
