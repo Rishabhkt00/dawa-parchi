@@ -1,0 +1,181 @@
+export interface TranscriptToken {
+  raw: string;       // exact slice from NFC transcript
+  norm: string;      // lowercase, Devanagari digits -> ASCII
+  start: number;     // UTF-16 start offset in NFC transcript
+  end: number;       // UTF-16 end offset in NFC transcript
+}
+
+export function devanagariDigitsToAscii(input: string): string {
+  return input.replace(/[\u0966-\u096F]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0x0966 + 48),
+  );
+}
+
+export function normaliseTokenText(raw: string): string {
+  return devanagariDigitsToAscii(raw.normalize('NFC')).toLowerCase();
+}
+
+const SEPARATOR_CHARS = new Set([
+  ' ',
+  '\t',
+  '\n',
+  '\r',
+  ',',
+  ';',
+  ':',
+  '!',
+  '?',
+  '(',
+  ')',
+  '[',
+  ']',
+  '{',
+  '}',
+  '"',
+  "'",
+  '“',
+  '”',
+  '‘',
+  '’',
+  '।',
+  '॥',
+  '–',
+  '—',
+]);
+
+function isWordSeparator(ch: string, prev: string | undefined, next: string | undefined): boolean {
+  if (SEPARATOR_CHARS.has(ch)) return true;
+  if (ch === '.') {
+    // Keep decimal dots inside numbers (e.g. 0.5, 1.5) and internal abbreviation dots (e.g. मि.ली.)
+    const isDigitPrev = prev !== undefined && /[\d\u0966-\u096F]/.test(prev);
+    const isDigitNext = next !== undefined && /[\d\u0966-\u096F]/.test(next);
+    if (isDigitPrev && isDigitNext) return false;
+    const isDevanagariPrev = prev !== undefined && /[\u0900-\u097F]/.test(prev);
+    const isDevanagariNext = next !== undefined && /[\u0900-\u097F]/.test(next);
+    if (isDevanagariPrev && isDevanagariNext) return false;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Normalises raw input to NFC and tokenises with exact UTF-16 offsets
+ * into the NFC transcript string.
+ */
+export function tokeniseTranscript(rawInput: string): {
+  transcript: string;
+  tokens: TranscriptToken[];
+} {
+  const transcript = rawInput.normalize('NFC');
+  const tokens: TranscriptToken[] = [];
+
+  let i = 0;
+  const len = transcript.length;
+
+  const pushToken = (raw: string, start: number, end: number) => {
+    // Preserve standard fraction tokens
+    if (raw === '1/2' || raw === '1/4' || raw === '3/4') {
+      tokens.push({ raw, norm: raw, start, end });
+      return;
+    }
+
+    // Split '/' inside non-fraction tokens (e.g. "mg/5" -> "mg", "/", "5")
+    const slashIdx = raw.indexOf('/');
+    if (slashIdx !== -1) {
+      if (slashIdx > 0) {
+        pushToken(raw.slice(0, slashIdx), start, start + slashIdx);
+      }
+      tokens.push({
+        raw: '/',
+        norm: '/',
+        start: start + slashIdx,
+        end: start + slashIdx + 1,
+      });
+      if (slashIdx + 1 < raw.length) {
+        pushToken(raw.slice(slashIdx + 1), start + slashIdx + 1, end);
+      }
+      return;
+    }
+
+    // Split trailing '%' as its own token (e.g. "1%" -> "1", "%")
+    if (raw.length > 1 && raw.endsWith('%')) {
+      const base = raw.slice(0, -1);
+      tokens.push({
+        raw: base,
+        norm: normaliseTokenText(base),
+        start,
+        end: end - 1,
+      });
+      tokens.push({
+        raw: '%',
+        norm: '%',
+        start: end - 1,
+        end,
+      });
+      return;
+    }
+
+    // Split attached numeric + known strength/dose suffix like "500mg" or "5ml"
+    const norm = normaliseTokenText(raw);
+    const attachedMatch = /^(\d+(?:\.\d+)?)(mg|mcg|gm|g|iu|ml)$/i.exec(norm);
+    if (attachedMatch) {
+      const numLen = attachedMatch[1].length;
+      const numRaw = raw.slice(0, numLen);
+      const unitRaw = raw.slice(numLen);
+      tokens.push({
+        raw: numRaw,
+        norm: normaliseTokenText(numRaw),
+        start,
+        end: start + numLen,
+      });
+      tokens.push({
+        raw: unitRaw,
+        norm: normaliseTokenText(unitRaw),
+        start: start + numLen,
+        end,
+      });
+      return;
+    }
+
+    tokens.push({
+      raw,
+      norm,
+      start,
+      end,
+    });
+  };
+
+  while (i < len) {
+    const ch = transcript[i];
+    const prev = i > 0 ? transcript[i - 1] : undefined;
+    const next = i + 1 < len ? transcript[i + 1] : undefined;
+
+    if (isWordSeparator(ch, prev, next)) {
+      i++;
+      continue;
+    }
+
+    // Standalone '%' symbol
+    if (ch === '%') {
+      pushToken('%', i, i + 1);
+      i++;
+      continue;
+    }
+
+    const start = i;
+    while (i < len) {
+      const curr = transcript[i];
+      const p = i > 0 ? transcript[i - 1] : undefined;
+      const n = i + 1 < len ? transcript[i + 1] : undefined;
+      if (isWordSeparator(curr, p, n)) break;
+      i++;
+    }
+    const end = i;
+    const raw = transcript.slice(start, end);
+    if (raw) {
+      pushToken(raw, start, end);
+    }
+  }
+
+  return { transcript, tokens };
+}

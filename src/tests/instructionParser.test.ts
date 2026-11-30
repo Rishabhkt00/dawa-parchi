@@ -1,0 +1,433 @@
+import { describe, expect, it } from 'vitest';
+import { NUMBER_WORDS } from '../data/numbers';
+import { parseInstruction } from '../services/instructionParser';
+import type { Field } from '../types/medication';
+import { matchNumberExpression } from '../utils/hindiNumbers';
+import { tokeniseTranscript } from '../utils/normalise';
+
+const CORPUS_TRANSCRIPTS: string[] = [
+  /* 1 */ 'Paracetamol 500 mg, ek tablet subah aur shaam, khane ke baad, paanch din.',
+  /* 2 */ 'Paracetamol 500 mg, subah shaam, khane ke baad, paanch din.',
+  /* 3 */ 'Paracetamol 500, ek tablet subah shaam.',
+  /* 4 */ 'Take one tablet twice daily for five days.',
+  /* 5 */ 'Ek tablet subah aur shaam khane ke baad.',
+  /* 6 */ 'पैरासिटामोल 500 मिलीग्राम एक गोली सुबह और शाम खाने के बाद पांच दिन',
+  /* 7 */ 'पैरासिटामोल ५०० मिलीग्राम',
+  /* 8 */ 'Amoxicillin 250 mg, ek capsule din mein teen baar, saat din',
+  /* 9 */ 'Do drops dono aankhon mein',
+  /* 10 */ 'Aadha tablet raat ko',
+  /* 11 */ 'One capsule raat ko before sleeping',
+  /* 12 */ 'Dawai khane ke baad leni hai.',
+  /* 13 */ 'Paanch din tak continue karna.',
+  /* 14 */ 'Subah aur shaam, dono time.',
+  /* 15 */ 'Ek tablet dono time.',
+  /* 16 */ 'Ek tablet teen baar subah shaam.',
+  /* 17 */ 'Paracetamol paanch sau mg ek tablet roz ek baar',
+  /* 18 */ 'Paracetamol pachas mg ek tablet',
+  /* 19 */ 'Amoxicillin do sau pachas mg ek capsule',
+  /* 20 */ 'Metformin 500 mg 1 tablet BD after food 30 days',
+  /* 21 */ 'Ek tablet subah khali pet',
+  /* 22 */ 'Paracetamol syrup 2 chammach teen baar roz khane ke saath ek hafta',
+  /* 23 */ 'Paracetamol 500 mg ek tablet SOS',
+  /* 24 */ 'Ek tablet HS',
+  /* 25 */ 'Paracetamol 500 tablet subah shaam',
+  /* 26 */ 'Paracetamol ek tablet khane ke pehle khane ke baad',
+  /* 27 */ 'Paracetamol 500 mg ek tablet. Cetirizine 10 mg ek tablet raat ko',
+  /* 28 */ '',
+  /* 29 */ 'qxzwv '.repeat(834).trim(),
+  /* 30 */ 'Paracetamol 500 mg 3',
+  /* 31 */ 'Paracetamol 500 mg ek tablet subah dopahar shaam',
+];
+
+describe('instructionParser — 31-row corpus', () => {
+  it('1: Paracetamol 500 mg complete Hinglish instruction', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[0]);
+    expect(res.instruction.medicineName.value).toBe('Paracetamol');
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.frequency.origin).toBe('derived');
+    expect(res.instruction.frequency.ruleId).toBe('D1');
+    expect(res.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res.instruction.food.value).toBe('after_food');
+    expect(res.instruction.duration.value).toEqual({ amount: 5, unit: 'day' });
+    expect(res.unparsed).toEqual([]);
+  });
+
+  it('2: Missing dose stays missing (never copied from strength, S4/S6)', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[1]);
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res.instruction.dose.value).toBeNull();
+    expect(res.instruction.dose.status).toBe('missing');
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.frequency.origin).toBe('derived');
+    expect(res.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res.instruction.food.value).toBe('after_food');
+    expect(res.instruction.duration.value).toEqual({ amount: 5, unit: 'day' });
+  });
+
+  it('3: Ambiguous strength with no unit (S5)', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[2]);
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: null });
+    expect(res.instruction.strength.status).toBe('ambiguous');
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.frequency.origin).toBe('derived');
+    expect(res.instruction.food.status).toBe('missing');
+    expect(res.instruction.duration.status).toBe('missing');
+  });
+
+  it('4: Frequency without exact timing leaves times missing (D2)', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[3]);
+    expect(res.instruction.medicineName.status).toBe('missing');
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.frequency.origin).toBe('spoken');
+    expect(res.instruction.times.status).toBe('missing');
+    expect(res.instruction.duration.value).toEqual({ amount: 5, unit: 'day' });
+  });
+
+  it('5: Missing name and duration', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[4]);
+    expect(res.instruction.medicineName.status).toBe('missing');
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.frequency.origin).toBe('derived');
+    expect(res.instruction.food.value).toBe('after_food');
+    expect(res.instruction.duration.status).toBe('missing');
+  });
+
+  it('6: Devanagari complete instruction preserves verbatim name (S3)', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[5]);
+    expect(res.instruction.medicineName.value).toBe('पैरासिटामोल');
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.frequency.origin).toBe('derived');
+    expect(res.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res.instruction.food.value).toBe('after_food');
+    expect(res.instruction.duration.value).toEqual({ amount: 5, unit: 'day' });
+  });
+
+  it('7: Devanagari digits ५०० map to 500 mg', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[6]);
+    expect(res.instruction.medicineName.value).toBe('पैरासिटामोल');
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+  });
+
+  it('8: Amoxicillin spoken frequency 3', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[7]);
+    expect(res.instruction.medicineName.value).toBe('Amoxicillin');
+    expect(res.instruction.strength.value).toEqual({ amount: 250, unit: 'mg' });
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'capsule' });
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 3 });
+    expect(res.instruction.frequency.origin).toBe('spoken');
+    expect(res.instruction.times.status).toBe('missing');
+    expect(res.instruction.duration.value).toEqual({ amount: 7, unit: 'day' });
+  });
+
+  it('9: Eye drops route both_eyes', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[8]);
+    expect(res.instruction.dose.value).toEqual({ amount: 2, form: 'drop' });
+    expect(res.instruction.route.value).toBe('both_eyes');
+    expect(res.instruction.medicineName.status).toBe('missing');
+    expect(res.instruction.strength.status).toBe('missing');
+    expect(res.instruction.frequency.status).toBe('missing');
+  });
+
+  it('10: Aadha tablet raat ko', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[9]);
+    expect(res.instruction.dose.value).toEqual({ amount: 0.5, form: 'tablet' });
+    expect(res.instruction.times.value).toEqual(['night']);
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 1 });
+    expect(res.instruction.frequency.origin).toBe('derived');
+  });
+
+  it('11: One capsule raat ko before sleeping maps to night once with bedtime note', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[10]);
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'capsule' });
+    expect(res.instruction.times.value).toEqual(['night']);
+    expect(res.instruction.times.note).toContain('bedtime');
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 1 });
+    expect(res.instruction.frequency.origin).toBe('derived');
+    expect(res.instruction.food.status).toBe('missing');
+  });
+
+  it('12: Partial food only', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[11]);
+    expect(res.instruction.food.value).toBe('after_food');
+    expect(res.instruction.medicineName.status).toBe('missing');
+    expect(res.instruction.dose.status).toBe('missing');
+    expect(res.instruction.duration.status).toBe('missing');
+  });
+
+  it('13: Partial duration only', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[12]);
+    expect(res.instruction.duration.value).toEqual({ amount: 5, unit: 'day' });
+    expect(res.instruction.medicineName.status).toBe('missing');
+    expect(res.instruction.dose.status).toBe('missing');
+    expect(res.instruction.food.status).toBe('missing');
+  });
+
+  it('14: Subah aur shaam, dono time has no ambiguity warning (D4)', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[13]);
+    expect(res.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.frequency.status).toBe('ok');
+    expect(res.instruction.frequency.origin).toBe('derived');
+  });
+
+  it('15: Ek tablet dono time leaves times missing and frequency ambiguous (D4)', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[14]);
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.times.status).toBe('missing');
+    expect(res.instruction.frequency.status).toBe('ambiguous');
+    expect(res.instruction.frequency.note).toBe('which two times?');
+  });
+
+  it('16: Conflicting frequency and times (D1)', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[15]);
+    expect(res.instruction.frequency.status).toBe('ambiguous');
+    expect(res.instruction.frequency.candidates).toEqual([
+      { kind: 'times_per_day', n: 3 },
+      { kind: 'times_per_day', n: 2 },
+    ]);
+    expect(res.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res.warnings.some((w) => w.code === 'conflicting_frequency')).toBe(true);
+  });
+
+  it('17: paanch sau mg', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[16]);
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 1 });
+    expect(res.instruction.frequency.origin).toBe('spoken');
+  });
+
+  it('18: pachas mg = 50 mg (distinct from 500, S5)', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[17]);
+    expect(res.instruction.strength.value).toEqual({ amount: 50, unit: 'mg' });
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+  });
+
+  it('19: do sau pachas mg = 250 mg', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[18]);
+    expect(res.instruction.strength.value).toEqual({ amount: 250, unit: 'mg' });
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'capsule' });
+  });
+
+  it('20: Metformin 500 mg 1 tablet BD after food 30 days', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[19]);
+    expect(res.instruction.medicineName.value).toBe('Metformin');
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.frequency.note).toContain('abbreviation');
+    expect(res.instruction.food.value).toBe('after_food');
+    expect(res.instruction.duration.value).toEqual({ amount: 30, unit: 'day' });
+  });
+
+  it('21: Ek tablet subah khali pet', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[20]);
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.times.value).toEqual(['morning']);
+    expect(res.instruction.food.value).toBe('empty_stomach');
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 1 });
+    expect(res.instruction.frequency.origin).toBe('derived');
+  });
+
+  it('22: Paracetamol syrup 2 chammach ambiguous spoon with candidates', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[21]);
+    expect(res.instruction.medicineName.value).toBe('Paracetamol syrup');
+    expect(res.instruction.dose.value).toEqual({ amount: 2, form: 'spoon' });
+    expect(res.instruction.dose.status).toBe('ambiguous');
+    expect(res.instruction.dose.candidates).toEqual([
+      { amount: 2, form: 'teaspoon' },
+      { amount: 2, form: 'tablespoon' },
+    ]);
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 3 });
+    expect(res.instruction.food.value).toBe('with_food');
+    expect(res.instruction.duration.value).toEqual({ amount: 1, unit: 'week' });
+  });
+
+  it('23: SOS as_needed', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[22]);
+    expect(res.instruction.frequency.value).toEqual({ kind: 'as_needed' });
+    expect(res.instruction.frequency.note).toContain('abbreviation');
+  });
+
+  it('24: Ek tablet HS', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[23]);
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.times.value).toEqual(['night']);
+    expect(res.instruction.times.note).toContain('abbreviation');
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 1 });
+    expect(res.instruction.frequency.origin).toBe('derived');
+  });
+
+  it('25: Paracetamol 500 tablet >10 heuristic sets ambiguous strength & missing dose', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[24]);
+    expect(res.instruction.medicineName.value).toBe('Paracetamol');
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: null });
+    expect(res.instruction.strength.status).toBe('ambiguous');
+    expect(res.instruction.strength.note).toBe('could be strength or quantity');
+    expect(res.instruction.dose.status).toBe('missing');
+  });
+
+  it('26: Conflicting food timing', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[25]);
+    expect(res.instruction.food.status).toBe('ambiguous');
+    expect(res.instruction.food.candidates).toEqual(['before_food', 'after_food']);
+  });
+
+  it('27: Multiple medicines warning', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[26]);
+    expect(res.warnings.some((w) => w.code === 'multiple_medicines')).toBe(true);
+  });
+
+  it('28: Empty and whitespace transcripts', () => {
+    for (const input of ['', '   \n\t  ']) {
+      const res = parseInstruction(input);
+      expect(res.instruction.medicineName.status).toBe('missing');
+      expect(res.instruction.dose.status).toBe('missing');
+      expect(res.warnings.some((w) => w.code === 'empty_transcript')).toBe(true);
+    }
+  });
+
+  it('29: 5,000-character random string is fast, all missing, unparsed populated', () => {
+    const t0 = performance.now();
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[28]);
+    const elapsed = performance.now() - t0;
+    expect(elapsed).toBeLessThan(50);
+    expect(res.instruction.medicineName.status).toBe('missing');
+    expect(res.instruction.strength.status).toBe('missing');
+    expect(res.instruction.dose.status).toBe('missing');
+    expect(res.unparsed.length).toBeGreaterThan(0);
+  });
+
+  it('30: Orphan number warning', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[29]);
+    expect(res.warnings.some((w) => w.code === 'orphan_number')).toBe(true);
+  });
+
+  it('31: Three times morning afternoon evening -> frequency 3 derived', () => {
+    const res = parseInstruction(CORPUS_TRANSCRIPTS[30]);
+    expect(res.instruction.times.value).toEqual(['morning', 'afternoon', 'evening']);
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 3 });
+    expect(res.instruction.frequency.origin).toBe('derived');
+  });
+});
+
+describe('Safety invariants over entire corpus (S2, S3, S4, S5, S6)', () => {
+  it('S2: every non-missing field has a valid span inside transcript or derived ruleId', () => {
+    for (const transcript of CORPUS_TRANSCRIPTS) {
+      const res = parseInstruction(transcript);
+      const fields = Object.values(res.instruction) as Field<unknown>[];
+      for (const field of fields) {
+        if (field.status !== 'missing') {
+          if (field.origin === 'derived') {
+            expect(field.ruleId).toBeTruthy();
+          } else {
+            expect(field.origin).toBe('spoken');
+            expect(field.span).toBeDefined();
+            const [s, e] = field.span!;
+            expect(s).toBeGreaterThanOrEqual(0);
+            expect(e).toBeGreaterThan(s);
+            expect(e).toBeLessThanOrEqual(res.transcript.length);
+          }
+        }
+      }
+    }
+  });
+
+  it('S3: medicineName.value is always an exact substring of the transcript', () => {
+    for (const transcript of CORPUS_TRANSCRIPTS) {
+      const res = parseInstruction(transcript);
+      const name = res.instruction.medicineName.value;
+      if (name !== null) {
+        expect(res.transcript.includes(name)).toBe(true);
+      }
+    }
+  });
+
+  it('S4 & S6: transcripts with no number+dose-form never produce a dose', () => {
+    const noDoseTranscripts = [
+      'Paracetamol 500 mg, subah shaam, khane ke baad, paanch din.',
+      'Dawai khane ke baad leni hai.',
+      'Paanch din tak continue karna.',
+      'Paracetamol 500 tablet subah shaam',
+    ];
+    for (const t of noDoseTranscripts) {
+      const res = parseInstruction(t);
+      expect(res.instruction.dose.value).toBeNull();
+      expect(res.instruction.dose.status).toBe('missing');
+    }
+  });
+
+  it('S5: bare number never receives a strength unit', () => {
+    const bare = parseInstruction('Paracetamol 500');
+    expect(bare.instruction.strength.value?.unit).toBeNull();
+    expect(bare.instruction.strength.status).toBe('ambiguous');
+  });
+});
+
+describe('Hindi numbers & fractions (section 7.1)', () => {
+  it('parses all numbers 1-30, tens 10-90, 100, 1000 and sample 31-99 in Roman and Devanagari', () => {
+    const mandatoryValues = new Set([
+      ...Array.from({ length: 30 }, (_, i) => i + 1),
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      1000,
+      35,
+      47,
+      64,
+      79,
+      88,
+      99,
+    ]);
+
+    for (const entry of NUMBER_WORDS) {
+      if (!mandatoryValues.has(entry.value)) continue;
+      for (const word of [...entry.roman, ...entry.devanagari]) {
+        const { tokens } = tokeniseTranscript(word);
+        const match = matchNumberExpression(tokens, 0);
+        expect(match?.value).toBe(entry.value);
+      }
+    }
+  });
+
+  it('parses compositions and fractions (aadha, dedh, dhai, sawa, saadhe, paune, 0.5, 1/2, ½)', () => {
+    const cases: Array<[string, number]> = [
+      ['aadha', 0.5],
+      ['आधा', 0.5],
+      ['dedh', 1.5],
+      ['डेढ़', 1.5],
+      ['dhai', 2.5],
+      ['ढाई', 2.5],
+      ['0.5', 0.5],
+      ['1/2', 0.5],
+      ['½', 0.5],
+      ['sawa ek', 1.25],
+      ['saadhe do', 2.5],
+      ['paune teen', 2.75],
+      ['paanch sau', 500],
+      ['do sau pachas', 250],
+      ['dhai sau', 250],
+      ['dedh sau', 150],
+      ['sawa sau', 125],
+    ];
+
+    for (const [text, expected] of cases) {
+      const { tokens } = tokeniseTranscript(text);
+      const match = matchNumberExpression(tokens, 0);
+      expect(match?.value).toBe(expected);
+    }
+  });
+});

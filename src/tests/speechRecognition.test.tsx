@@ -1,0 +1,169 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import App from '../App';
+import {
+  getSpeechErrorMessage,
+  WebSpeechService,
+  type SpeechErrorCode,
+  type SpeechService,
+  type SpeechState,
+} from '../services/speechRecognition';
+
+class MockWebSpeechApi {
+  static latestInstance: MockWebSpeechApi | null = null;
+  continuous = false;
+  interimResults = false;
+  maxAlternatives = 1;
+  lang = '';
+  onstart: (() => void) | null = null;
+  onresult: ((e: unknown) => void) | null = null;
+  onerror: ((e: { error: string }) => void) | null = null;
+  onend: (() => void) | null = null;
+  start = vi.fn(() => {
+    MockWebSpeechApi.latestInstance = this;
+    this.onstart?.();
+  });
+  stop = vi.fn(() => {
+    this.onend?.();
+  });
+  abort = vi.fn();
+}
+
+describe('WebSpeechService', () => {
+  afterEach(() => {
+    delete (window as unknown as Record<string, unknown>).SpeechRecognition;
+    delete (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
+    MockWebSpeechApi.latestInstance = null;
+  });
+
+  it('reports unsupported when SpeechRecognition is absent', () => {
+    const service = new WebSpeechService();
+    expect(service.isSupported()).toBe(false);
+    const onError = vi.fn();
+    service.onError(onError);
+    service.start({ lang: 'hi-IN' });
+    expect(onError).toHaveBeenCalledWith('unsupported');
+  });
+
+  it('configures continuous, interimResults, maxAlternatives and forwards interim/final', () => {
+    (window as unknown as Record<string, unknown>).SpeechRecognition = MockWebSpeechApi;
+    const service = new WebSpeechService();
+    expect(service.isSupported()).toBe(true);
+
+    const onInterim = vi.fn();
+    const onFinal = vi.fn();
+    const onState = vi.fn();
+    service.onInterim(onInterim);
+    service.onFinal(onFinal);
+    service.onState(onState);
+
+    service.start({ lang: 'hi-IN' });
+    const inst = MockWebSpeechApi.latestInstance!;
+    expect(inst.continuous).toBe(true);
+    expect(inst.interimResults).toBe(true);
+    expect(inst.maxAlternatives).toBe(1);
+    expect(inst.lang).toBe('hi-IN');
+    expect(onState).toHaveBeenCalledWith('listening');
+
+    inst.onresult?.({
+      resultIndex: 0,
+      results: [{ isFinal: false, length: 1, 0: { transcript: 'Paracetamol' } }],
+    });
+    expect(onInterim).toHaveBeenCalledWith('Paracetamol');
+
+    inst.onresult?.({
+      resultIndex: 0,
+      results: [{ isFinal: true, length: 1, 0: { transcript: 'Paracetamol 500 mg' } }],
+    });
+    expect(onFinal).toHaveBeenCalledWith('Paracetamol 500 mg');
+  });
+
+  it('maps every SpeechErrorCode to a plain-language message', () => {
+    const codes: SpeechErrorCode[] = [
+      'unsupported',
+      'not-allowed',
+      'service-not-allowed',
+      'no-speech',
+      'audio-capture',
+      'network',
+      'language-not-supported',
+      'aborted',
+      'unknown',
+    ];
+    for (const code of codes) {
+      expect(getSpeechErrorMessage(code).length).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe('Speech integration in App', () => {
+  function createFakeSpeechService() {
+    let interimCb: (t: string) => void = () => {};
+    let finalCb: (t: string) => void = () => {};
+    let errorCb: (c: SpeechErrorCode) => void = () => {};
+    let stateCb: (s: SpeechState) => void = () => {};
+    const startedLangs: Array<'hi-IN' | 'en-IN'> = [];
+
+    const service: SpeechService = {
+      isSupported: () => true,
+      start: ({ lang }) => {
+        startedLangs.push(lang);
+        stateCb('listening');
+      },
+      stop: () => {
+        stateCb('idle');
+      },
+      onInterim: (cb) => {
+        interimCb = cb;
+      },
+      onFinal: (cb) => {
+        finalCb = cb;
+      },
+      onError: (cb) => {
+        errorCb = cb;
+      },
+      onState: (cb) => {
+        stateCb = cb;
+      },
+    };
+
+    return {
+      service,
+      startedLangs,
+      emitInterim: (t: string) => interimCb(t),
+      emitFinal: (t: string) => finalCb(t),
+      emitError: (c: SpeechErrorCode) => {
+        stateCb('error');
+        errorCb(c);
+      },
+    };
+  }
+
+  it('appends final speech without clobbering manual edits and restarts on language switch', async () => {
+    const user = userEvent.setup();
+    const fake = createFakeSpeechService();
+    render(<App speechService={fake.service} />);
+
+    const textarea = screen.getByLabelText(/Transcript \(editable\)/i) as HTMLTextAreaElement;
+    await user.type(textarea, 'Paracetamol');
+
+    await user.click(screen.getByRole('button', { name: 'Start listening' }));
+    expect(fake.startedLangs).toEqual(['hi-IN']);
+
+    await act(async () => { fake.emitInterim('500'); });
+    expect(screen.getByText(/Hearing: 500/i)).toBeInTheDocument();
+
+    await act(async () => { fake.emitFinal('500 mg'); });
+    expect(textarea.value).toBe('Paracetamol 500 mg');
+
+    // Change language mid-recording -> stops and restarts with en-IN
+    await user.click(screen.getByRole('button', { name: 'English (en-IN)' }));
+    expect(fake.startedLangs).toEqual(['hi-IN', 'en-IN']);
+
+    // Emit error -> shows message & Retry button
+    await act(async () => { fake.emitError('not-allowed'); });
+    expect(screen.getByText(/Microphone access was blocked/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
+});

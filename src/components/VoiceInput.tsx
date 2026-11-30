@@ -23,7 +23,8 @@ interface VoiceInputProps {
   onChangeTranscript: (text: string) => void;
   onClearTranscript: () => void;
   onProcess: () => void;
-  onLoadDemo: (transcript: string) => void;
+  onLoadPrimaryDemo: (transcript: string) => void;
+  onSelectDemoSample: (transcript: string) => void;
 }
 
 const SPEECH_STATUS_TEXT: Record<SpeechState, string> = {
@@ -51,7 +52,8 @@ export function VoiceInput({
   onChangeTranscript,
   onClearTranscript,
   onProcess,
-  onLoadDemo,
+  onLoadPrimaryDemo,
+  onSelectDemoSample,
 }: VoiceInputProps) {
   const [demoMenuOpen, setDemoMenuOpen] = useState(false);
 
@@ -80,7 +82,7 @@ export function VoiceInput({
               type="button"
               onClick={() => onChangeSpeechLanguage('hi-IN')}
               aria-pressed={speechLanguage === 'hi-IN'}
-              className={`dp-touch rounded px-3 py-1.5 text-sm font-medium ${
+              className={`dp-touch whitespace-nowrap rounded px-3 py-1.5 text-sm font-medium ${
                 speechLanguage === 'hi-IN'
                   ? 'bg-[var(--brand)] text-white'
                   : 'text-[var(--text)] hover:bg-white'
@@ -92,7 +94,7 @@ export function VoiceInput({
               type="button"
               onClick={() => onChangeSpeechLanguage('en-IN')}
               aria-pressed={speechLanguage === 'en-IN'}
-              className={`dp-touch rounded px-3 py-1.5 text-sm font-medium ${
+              className={`dp-touch whitespace-nowrap rounded px-3 py-1.5 text-sm font-medium ${
                 speechLanguage === 'en-IN'
                   ? 'bg-[var(--brand)] text-white'
                   : 'text-[var(--text)] hover:bg-white'
@@ -211,7 +213,7 @@ export function VoiceInput({
             type="button"
             onClick={() => {
               setDemoMenuOpen(false);
-              onLoadDemo(PRIMARY_DEMO_SAMPLE.transcript);
+              onLoadPrimaryDemo(PRIMARY_DEMO_SAMPLE.transcript);
             }}
             className="dp-touch rounded-l-md px-3 py-2 text-sm font-semibold text-[var(--brand)] underline-offset-2 hover:bg-[var(--bg)] hover:underline"
           >
@@ -239,7 +241,7 @@ export function VoiceInput({
                 role="menuitem"
                 onClick={() => {
                   setDemoMenuOpen(false);
-                  onLoadDemo(PRIMARY_DEMO_SAMPLE.transcript);
+                  onLoadPrimaryDemo(PRIMARY_DEMO_SAMPLE.transcript);
                 }}
                 className="dp-touch block w-full rounded px-3 py-2 text-left text-sm hover:bg-[var(--bg)]"
               >
@@ -254,7 +256,7 @@ export function VoiceInput({
                   role="menuitem"
                   onClick={() => {
                     setDemoMenuOpen(false);
-                    onLoadDemo(sample.transcript);
+                    onSelectDemoSample(sample.transcript);
                   }}
                   className="dp-touch block w-full rounded px-3 py-2 text-left text-sm hover:bg-[var(--bg)]"
                 >
