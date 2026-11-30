@@ -478,4 +478,20 @@ describe('Devanagari speech-to-text dictation variants', () => {
     expect(res2.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
     expect(res2.unparsed).toEqual([]);
   });
+
+  it('handles hyphenated times/medicines, attached dose/duration units, and glued time pairs', () => {
+    const res1 = parseInstruction('Amox-Clav 625mg 1tab subah-shaam 5din');
+    expect(res1.instruction.medicineName.value).toBe('Amox-Clav');
+    expect(res1.instruction.strength.value).toEqual({ amount: 625, unit: 'mg' });
+    expect(res1.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res1.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res1.instruction.duration.value).toEqual({ amount: 5, unit: 'day' });
+    expect(res1.unparsed).toEqual([]);
+
+    const res2 = parseInstruction('डोलो 650 एमजी सुबहशाम 5दिन');
+    expect(res2.instruction.medicineName.value).toBe('डोलो');
+    expect(res2.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res2.instruction.duration.value).toEqual({ amount: 5, unit: 'day' });
+    expect(res2.unparsed).toEqual([]);
+  });
 });

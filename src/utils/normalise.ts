@@ -39,6 +39,7 @@ const SEPARATOR_CHARS = new Set([
   '’',
   '।',
   '॥',
+  '-',
   '–',
   '—',
 ]);
@@ -115,9 +116,12 @@ export function tokeniseTranscript(rawInput: string): {
       return;
     }
 
-    // Split attached numeric + known strength/dose suffix like "500mg", "5ml", "500एमजी", "5एमएल"
+    // Split attached numeric + known strength/dose/duration suffix like "500mg", "5ml", "5din", "1tab", "500एमजी"
     const norm = normaliseTokenText(raw);
-    const attachedMatch = /^(\d+(?:\.\d+)?)(mg|mcg|gm|g|iu|ml|एमजी|मिग्रा|मिलीग्राम|एमसीजी|एमएल|मिली|जीएम|ग्राम)$/i.exec(norm);
+    const attachedMatch =
+      /^(\d+(?:\.\d+)?)(mg|mcg|gm|g|iu|ml|days|day|din|weeks|week|months|month|tablets|tablet|tab|goliyan|goli|capsules|capsule|cap|drops|drop|tsp|tbsp|puffs|puff|एमजी|मिग्रा|मिलीग्राम|एमसीजी|एमएल|मिली|जीएम|ग्राम|दिन|गोली|गोलियां|टैबलेट|टेबलेट|कैप्सूल|बूंद)$/i.exec(
+        norm,
+      );
     if (attachedMatch) {
       const numLen = attachedMatch[1].length;
       const numRaw = raw.slice(0, numLen);
@@ -137,12 +141,14 @@ export function tokeniseTranscript(rawInput: string): {
       return;
     }
 
-    // Split glued conjunction + time-of-day like "aurshaam" or "औरशाम"
-    const gluedAurMatch =
+    // Split glued conjunction + time-of-day (e.g. "aurshaam", "औरशाम") or glued time-of-day pairs (e.g. "subahshaam", "सुबहशाम")
+    const gluedPairMatch =
       /^(aur)(subah|subha|savere|dopahar|shaam|sham|raat)$/i.exec(norm) ??
-      /^(और)(सुबह|सवेरे|दोपहर|शाम|रात)$/.exec(norm);
-    if (gluedAurMatch) {
-      const prefixLen = gluedAurMatch[1].length;
+      /^(और)(सुबह|सवेरे|दोपहर|शाम|रात)$/.exec(norm) ??
+      /^(subah|subha|savere|dopahar|shaam|sham)(dopahar|shaam|sham|raat)$/i.exec(norm) ??
+      /^(सुबह|सवेरे|दोपहर|शाम)(दोपहर|शाम|रात)$/.exec(norm);
+    if (gluedPairMatch) {
+      const prefixLen = gluedPairMatch[1].length;
       const prefixRaw = raw.slice(0, prefixLen);
       const restRaw = raw.slice(prefixLen);
       tokens.push({
