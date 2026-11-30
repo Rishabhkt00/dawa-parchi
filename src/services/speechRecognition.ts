@@ -167,6 +167,30 @@ export function stripRepeatedPrefix(previous: string, next: string): string {
   return nxt;
 }
 
+export function isIOSSpeechDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return true;
+  return /Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1;
+}
+
+/**
+ * Rebuilds the whole session's text from the full result list on every event.
+ * Mobile engines revise, merge and re-index earlier results (iOS Safari), or
+ * repeat earlier text inside later results (Android Chrome), so tracking
+ * "already processed" indexes loses or doubles words there.
+ */
+export function buildSessionTranscript(results: SpeechRecognitionResultList): string {
+  let text = '';
+  for (let i = 0; i < results.length; i++) {
+    const t = (results[i]?.[0]?.transcript ?? '').trim();
+    if (!t) continue;
+    const fresh = stripRepeatedPrefix(text, t);
+    if (fresh) text = text ? `${text} ${fresh}` : fresh;
+  }
+  return text;
+}
+
 function pickBestAlternative(result: SpeechRecognitionResult): string {
   const first = (result[0]?.transcript ?? '').trim();
   if (result.length <= 1) return first;
@@ -241,6 +265,8 @@ export class WebSpeechService implements SpeechService {
   private stopRequested = false;
   private hadError = false;
   private currentState: SpeechState = 'idle';
+  /** Mobile: commits the heard text if the browser never fires `end` after stop(). */
+  private stopFallback: (() => void) | null = null;
 
   isSupported(): boolean {
     return getSpeechRecognitionCtor() !== null;
@@ -275,14 +301,36 @@ export class WebSpeechService implements SpeechService {
 
     const mobile = isMobileSpeechDevice();
     const instance = new Ctor();
-    instance.continuous = !mobile;
+    // Desktop: continuous with live finals. iPhone: continuous too, so a short pause
+    // between "Paracetamol 500 mg" and "ek tablet" does not end listening. Android
+    // Chrome: one utterance per tap, because its continuous mode repeats text.
+    instance.continuous = !mobile || isIOSSpeechDevice();
     instance.interimResults = true;
     instance.maxAlternatives = mobile ? 1 : 5;
     instance.lang = opts.lang;
 
     let processedFinalCount = 0;
     let pendingInterim = '';
-    let sentFinalText = '';
+    // Mobile only: the whole session's text, committed once when listening ends.
+    let sessionText = '';
+    let sessionCommitted = false;
+    const commitSession = () => {
+      if (sessionCommitted) return;
+      sessionCommitted = true;
+      const text = sessionText.trim();
+      sessionText = '';
+      this.interimCb?.('');
+      if (text) this.finalCb?.(text);
+    };
+    this.stopFallback = mobile
+      ? () => {
+          if (this.recognition !== instance) return;
+          commitSession();
+          this.recognition = null;
+          if (this.currentState !== 'error') this.setState('idle');
+          this.endCb?.('stopped');
+        }
+      : null;
 
     instance.onstart = () => {
       if (this.recognition !== instance) return;
@@ -291,6 +339,11 @@ export class WebSpeechService implements SpeechService {
 
     instance.onresult = (event) => {
       if (this.recognition !== instance) return;
+      if (mobile) {
+        sessionText = buildSessionTranscript(event.results);
+        this.interimCb?.(sessionText);
+        return;
+      }
       const interimParts: string[] = [];
       const finalParts: string[] = [];
       const startIndex = Math.max(0, event.resultIndex ?? 0);
@@ -326,12 +379,7 @@ export class WebSpeechService implements SpeechService {
 
       this.interimCb?.(pendingInterim);
       if (finalParts.length > 0) {
-        const joined = finalParts.join(' ');
-        const fresh = mobile ? stripRepeatedPrefix(sentFinalText, joined) : joined;
-        if (fresh) {
-          sentFinalText = sentFinalText ? `${sentFinalText} ${fresh}` : fresh;
-          this.finalCb?.(fresh);
-        }
+        this.finalCb?.(finalParts.join(' '));
       }
     };
 
@@ -343,6 +391,8 @@ export class WebSpeechService implements SpeechService {
         return;
       }
       this.hadError = true;
+      // Keep words already heard on mobile; the pharmacist reviews them anyway.
+      if (mobile) commitSession();
       pendingInterim = '';
       this.interimCb?.('');
       this.setState('error');
@@ -351,12 +401,14 @@ export class WebSpeechService implements SpeechService {
 
     instance.onend = () => {
       if (this.recognition !== instance) return;
-      // Rescue unfinalized interim text on Safari/WebKit when recognition ends cleanly.
-      if (!this.hadError && pendingInterim) {
-        const flushed = mobile ? stripRepeatedPrefix(sentFinalText, pendingInterim) : pendingInterim;
+      if (mobile) {
+        commitSession();
+      } else if (!this.hadError && pendingInterim) {
+        // Rescue unfinalized interim text on Safari/WebKit when recognition ends cleanly.
+        const flushed = pendingInterim;
         pendingInterim = '';
         this.interimCb?.('');
-        if (flushed) this.finalCb?.(flushed);
+        this.finalCb?.(flushed);
       } else {
         pendingInterim = '';
         this.interimCb?.('');
@@ -402,6 +454,9 @@ export class WebSpeechService implements SpeechService {
       } catch {
         this.setState('idle');
       }
+      // iOS Safari sometimes never fires `end` after stop(); don't lose what was heard.
+      const fallback = this.stopFallback;
+      if (fallback) setTimeout(fallback, 1500);
     } else {
       this.setState('idle');
     }

@@ -92,7 +92,9 @@ Uses the **Web Speech API** (`SpeechRecognition`) with language `hi-IN` / `en-IN
 
 > **Note (S9):** The app never claims speech recognition is working unless it has actually received a result from the browser API. If the browser does not support speech recognition, the input falls back to typed entry.
 
-On phones and tablets, speech engines (especially Android Chrome) repeat or drop words in continuous mode, so the app listens for **one sentence per tap** there and removes text the engine re-sends. Phone microphones only work on an `https://` site (for example the Vercel deployment), not on a local network address.
+On phones, speech engines revise and re-index earlier results (iPhone Safari) or repeat earlier text (Android Chrome), which made words go missing or appear twice. On mobile the app rebuilds the whole spoken text on every update and fills the fields when you tap **Stop**. iPhone keeps listening through short pauses; Android listens for one sentence per tap.
+
+The default speech language is **English (en-IN)**, which transcribes Hinglish (English medicine names with Hindi instructions) most reliably. Use **Hindi (hi-IN)** for instructions spoken fully in Hindi. Phone microphones only work on an `https://` site (for example the Vercel deployment), not on a local network address.
 
 ---
 

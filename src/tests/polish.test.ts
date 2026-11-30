@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseInstruction } from '../services/instructionParser';
-import { stripRepeatedPrefix } from '../services/speechRecognition';
+import { buildSessionTranscript, stripRepeatedPrefix } from '../services/speechRecognition';
 import { createEmptyInstruction } from '../services/validation';
 import type { ConfirmedSnapshot, LabelLanguage, MedicationInstruction } from '../types/medication';
 import { buildSpokenLabel } from '../utils/labelText';
@@ -57,5 +57,25 @@ describe('stripRepeatedPrefix (mobile speech dedupe)', () => {
     expect(stripRepeatedPrefix('paracetamol', 'subah shaam')).toBe('subah shaam');
     // "paracetamolx" is not a repeat of "paracetamol"
     expect(stripRepeatedPrefix('paracetamol', 'paracetamolx 500')).toBe('paracetamolx 500');
+  });
+});
+
+describe('buildSessionTranscript (mobile)', () => {
+  const list = (...texts: string[]) =>
+    Object.assign(
+      texts.map((t) => Object.assign([{ transcript: t }], { isFinal: false })),
+      { length: texts.length },
+    ) as unknown as Parameters<typeof buildSessionTranscript>[0];
+
+  it('joins separate segments (iOS)', () => {
+    expect(buildSessionTranscript(list('Paracetamol 500 mg', 'ek tablet subah aur shaam'))).toBe(
+      'Paracetamol 500 mg ek tablet subah aur shaam',
+    );
+  });
+
+  it('does not double cumulative segments (Android)', () => {
+    expect(buildSessionTranscript(list('Paracetamol', 'Paracetamol 500 mg', 'Paracetamol 500 mg ek tablet'))).toBe(
+      'Paracetamol 500 mg ek tablet',
+    );
   });
 });

@@ -1,7 +1,7 @@
 import { ChevronDown, Mic, MicOff, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
 import { useState, type RefObject } from 'react';
 import { EXTRA_DEMO_SAMPLES, PRIMARY_DEMO_SAMPLE } from '../data/demoSamples';
-import type { SpeechState } from '../services/speechRecognition';
+import { isMobileSpeechDevice, type SpeechState } from '../services/speechRecognition';
 import type { SpeechLanguage, TranscriptSource } from '../types/medication';
 import { TranscriptEditor, type TranscriptSpanHighlight } from './TranscriptEditor';
 
@@ -141,9 +141,14 @@ export function VoiceInput({
           </div>
           <p className="mt-1 mb-0 text-xs text-[var(--muted)]">
             {speechLanguage === 'hi-IN'
-              ? 'Hindi (hi-IN) transcribes Hindi speech in Devanagari. Use English (en-IN) if speaking English medicine names with Hinglish.'
-              : 'English (en-IN) works best for English medicine names + Hinglish instructions. Switch to Hindi (hi-IN) for full Hindi.'}
+              ? 'Hindi (hi-IN) is for instructions spoken fully in Hindi. For Hinglish (English medicine names + Hindi instructions), English (en-IN) is more accurate.'
+              : 'English (en-IN) works best for Hinglish: English medicine names with Hindi instructions. Switch to Hindi (hi-IN) for instructions spoken fully in Hindi.'}
           </p>
+          {isMobileSpeechDevice() && (
+            <p className="mt-1 mb-0 text-xs font-semibold text-[var(--brand)]">
+              On phones: say the whole instruction, then tap Stop. The fields fill in when you stop.
+            </p>
+          )}
           <p className="mt-0.5 mb-0 text-xs text-[var(--muted)]">
             Browser speech recognition may send audio to the browser vendor&apos;s service. Dawa Parchi never stores raw audio.
           </p>
