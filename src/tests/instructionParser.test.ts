@@ -494,4 +494,15 @@ describe('Devanagari speech-to-text dictation variants', () => {
     expect(res2.instruction.duration.value).toEqual({ amount: 5, unit: 'day' });
     expect(res2.unparsed).toEqual([]);
   });
+
+  it('parses speech recognition misspellings like "Pancho" (500) and "Shyam" (shaam)', () => {
+    const res = parseInstruction('Paracetamol Pancho MG ek tablet Subah aur Shyam khane Ke baad');
+    expect(res.instruction.medicineName.value).toBe('Paracetamol');
+    expect(res.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res.instruction.dose.value).toEqual({ amount: 1, form: 'tablet' });
+    expect(res.instruction.times.value).toEqual(['morning', 'evening']);
+    expect(res.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+    expect(res.instruction.food.value).toBe('after_food');
+    expect(res.unparsed).toEqual([]);
+  });
 });

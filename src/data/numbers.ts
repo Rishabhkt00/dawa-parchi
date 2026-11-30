@@ -106,7 +106,15 @@ export const NUMBER_WORDS: NumberWordEntry[] = [
   { value: 97, roman: ['sattanwe', 'sattanve'], devanagari: ['सत्तानवे'] },
   { value: 98, roman: ['atthanwe', 'atthanve'], devanagari: ['अट्ठानवे'] },
   { value: 99, roman: ['ninyanwe', 'ninyanve'], devanagari: ['निन्यानवे'] },
-  { value: 100, roman: ['sau', 'hundred'], devanagari: ['सौ'] },
+  { value: 100, roman: ['sau', 'hundred', 'ekso'], devanagari: ['सौ', 'एकसौ'] },
+  { value: 200, roman: ['doso'], devanagari: ['दोसौ'] },
+  { value: 300, roman: ['teenso'], devanagari: ['तीनसौ'] },
+  { value: 400, roman: ['charso', 'chaarso'], devanagari: ['चारसौ'] },
+  { value: 500, roman: ['pancho', 'panso', 'paanso', 'paanchso', 'panchso'], devanagari: ['पांचसौ', 'पाँचसौ', 'पांसो'] },
+  { value: 600, roman: ['chheso', 'cheso'], devanagari: ['छहसौ', 'छेसौ'] },
+  { value: 700, roman: ['saatso'], devanagari: ['सातसौ'] },
+  { value: 800, roman: ['aathso'], devanagari: ['आठसौ'] },
+  { value: 900, roman: ['nauso'], devanagari: ['नौसौ'] },
   { value: 1000, roman: ['hazaar', 'hazar', 'thousand'], devanagari: ['हज़ार', 'हजार'] },
 ];
 
