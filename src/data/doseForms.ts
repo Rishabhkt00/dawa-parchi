@@ -20,7 +20,7 @@ export const DOSE_FORM_ROWS: DictionaryRow<DoseForm>[] = [
   {
     key: 'ml',
     roman: ['millilitres', 'millilitre', 'ml', 'mili'],
-    devanagari: ['मिलीलीटर', 'मिली लीटर', 'मि.ली.', 'मिली', 'एमएल', 'एम एल', 'एम.एल.'],
+    devanagari: ['मिलीलीटर', 'मिली लीटर', 'मि.ली', 'मिली', 'एमएल', 'एम एल', 'एम.एल'],
   },
   {
     key: 'teaspoon',

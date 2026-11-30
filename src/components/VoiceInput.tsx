@@ -136,10 +136,15 @@ export function VoiceInput({
             {!speechEnabled
               ? 'Voice recognition engine pending Phase 2 — manual entry & Load Demo ready.'
               : !speechSupported
-                ? 'This browser does not support speech recognition. Use Chrome or Edge, or type the instruction.'
+                ? 'This browser does not support speech recognition. Use Safari, Chrome, or Edge, or type the instruction.'
                 : SPEECH_STATUS_TEXT[speechState]}
           </div>
           <p className="mt-1 mb-0 text-xs text-[var(--muted)]">
+            {speechLanguage === 'hi-IN'
+              ? 'Hindi (hi-IN) transcribes Hindi speech in Devanagari. Use English (en-IN) if speaking English medicine names with Hinglish.'
+              : 'English (en-IN) works best for English medicine names + Hinglish instructions. Switch to Hindi (hi-IN) for full Hindi.'}
+          </p>
+          <p className="mt-0.5 mb-0 text-xs text-[var(--muted)]">
             Browser speech recognition may send audio to the browser vendor&apos;s service. Dawa Parchi never stores raw audio.
           </p>
         </div>
@@ -174,7 +179,7 @@ export function VoiceInput({
           <button
             type="button"
             onClick={onStopSpeech}
-            disabled={!canToggleMic || !isListening}
+            disabled={!canToggleMic || (!isListening && !isRequesting)}
             className="dp-touch inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-white px-3.5 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Square className="h-4 w-4" aria-hidden="true" />

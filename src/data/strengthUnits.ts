@@ -5,17 +5,17 @@ export const STRENGTH_UNIT_ROWS: DictionaryRow<StrengthUnit>[] = [
   {
     key: 'mg',
     roman: ['milligrams', 'milligram', 'mg'],
-    devanagari: ['मिलीग्राम', 'मिग्रा', 'मि.ग्रा.', 'एमजी', 'एम जी', 'एम.जी.'],
+    devanagari: ['मिलीग्राम', 'मिली ग्राम', 'मिग्रा', 'मि.ग्रा', 'एमजी', 'एम जी', 'एम.जी'],
   },
   {
     key: 'mcg',
     roman: ['micrograms', 'microgram', 'mcg'],
-    devanagari: ['माइक्रोग्राम', 'एमसीजी', 'एम सी जी'],
+    devanagari: ['माइक्रोग्राम', 'माइक्रो ग्राम', 'एमसीजी', 'एम सी जी', 'एम.सी.जी'],
   },
   {
     key: 'g',
     roman: ['grams', 'gram', 'gm', 'g'], // Note: bare 'g' only matches directly after a number (section 7.2)
-    devanagari: ['ग्राम', 'जीएम', 'जी एम'],
+    devanagari: ['ग्राम', 'जीएम', 'जी एम', 'जी.एम'],
   },
   {
     key: 'IU',
@@ -25,6 +25,6 @@ export const STRENGTH_UNIT_ROWS: DictionaryRow<StrengthUnit>[] = [
   {
     key: 'percent',
     roman: ['percent', '%'],
-    devanagari: ['प्रतिशत', 'परसेंट', 'परसेंटेज'],
+    devanagari: ['प्रतिशत', 'परसेंट', 'प्रसेंट', 'परसेंटेज'],
   },
 ];

@@ -32,13 +32,13 @@ export const TIME_OF_DAY_ROWS: DictionaryRow<TimeOfDay>[] = [
   {
     key: 'night',
     roman: ['before sleeping', 'sone se pehle', 'bedtime'],
-    devanagari: ['सोने से पहले', 'सोने के पहले', 'सोते समय', 'सोते वक्त'],
+    devanagari: ['सोने से पहले', 'सोने के पहले', 'सोते समय', 'सोते वक्त', 'बेड टाइम', 'बेडटाइम'],
     note: 'mapped from bedtime wording, please review',
   },
   {
     key: 'night',
     roman: ['hs'],
-    devanagari: [],
+    devanagari: ['एचएस', 'एच एस'],
     note: 'abbreviation expanded, please review',
     isAbbreviation: true,
   },

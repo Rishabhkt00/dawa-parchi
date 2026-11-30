@@ -1,3 +1,7 @@
+import { ALL_DICTIONARY_PHRASES } from '../data/instructionDictionary';
+import { matchNumberExpression } from '../utils/hindiNumbers';
+import { tokeniseTranscript } from '../utils/normalise';
+
 export type SpeechState = 'idle' | 'requesting' | 'listening' | 'error';
 
 export type SpeechErrorCode =
@@ -71,6 +75,92 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
 }
 
+/**
+ * Scores a speech recognition hypothesis purely by how many medical instruction
+ * phrases and number expressions it contains (never matching medicine names — S3).
+ */
+export function scoreSpeechAlternative(text: string): number {
+  const { tokens } = tokeniseTranscript(text);
+  let score = 0;
+  let i = 0;
+  let prevWasNumber = false;
+
+  while (i < tokens.length) {
+    let matchedPhrase: (typeof ALL_DICTIONARY_PHRASES)[number] | null = null;
+    for (const phrase of ALL_DICTIONARY_PHRASES) {
+      if (
+        phrase.category === 'strength_unit' &&
+        phrase.tokens.length === 1 &&
+        phrase.tokens[0] === 'g' &&
+        !prevWasNumber
+      ) {
+        continue;
+      }
+      if (i + phrase.tokens.length > tokens.length) continue;
+      let ok = true;
+      for (let k = 0; k < phrase.tokens.length; k++) {
+        if (tokens[i + k].norm !== phrase.tokens[k]) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) {
+        matchedPhrase = phrase;
+        break;
+      }
+    }
+
+    if (matchedPhrase) {
+      score += matchedPhrase.tokens.length > 1 ? 3 : 2;
+      if (
+        prevWasNumber &&
+        (matchedPhrase.category === 'strength_unit' ||
+          matchedPhrase.category === 'dose_form' ||
+          matchedPhrase.category === 'duration' ||
+          matchedPhrase.category === 'frequency_repeat')
+      ) {
+        score += 2;
+      }
+      i += matchedPhrase.tokens.length;
+      prevWasNumber = false;
+      continue;
+    }
+
+    const num = matchNumberExpression(tokens, i);
+    if (num) {
+      score += 2;
+      i = num.endIndex;
+      prevWasNumber = true;
+      continue;
+    }
+
+    i++;
+    prevWasNumber = false;
+  }
+
+  return score;
+}
+
+function pickBestAlternative(result: SpeechRecognitionResult): string {
+  const first = (result[0]?.transcript ?? '').trim();
+  if (result.length <= 1) return first;
+
+  let bestText = first;
+  let bestScore = scoreSpeechAlternative(first);
+
+  for (let k = 1; k < result.length; k++) {
+    const candidate = (result[k]?.transcript ?? '').trim();
+    if (!candidate) continue;
+    const candidateScore = scoreSpeechAlternative(candidate);
+    if (candidateScore > bestScore) {
+      bestScore = candidateScore;
+      bestText = candidate;
+    }
+  }
+
+  return bestText;
+}
+
 export function mapSpeechErrorToCode(rawError: string): SpeechErrorCode {
   switch (rawError) {
     case 'not-allowed':
@@ -95,7 +185,7 @@ export function mapSpeechErrorToCode(rawError: string): SpeechErrorCode {
 export function getSpeechErrorMessage(code: SpeechErrorCode): string {
   switch (code) {
     case 'unsupported':
-      return 'This browser does not support speech recognition. Use Chrome or Edge, or type the instruction.';
+      return 'This browser does not support speech recognition. Use Safari, Chrome, or Edge, or type the instruction.';
     case 'not-allowed':
     case 'service-not-allowed':
       return "Microphone access was blocked. Allow it in the browser's site settings, or type the instruction.";
@@ -160,8 +250,11 @@ export class WebSpeechService implements SpeechService {
     const instance = new Ctor();
     instance.continuous = true;
     instance.interimResults = true;
-    instance.maxAlternatives = 1;
+    instance.maxAlternatives = 5;
     instance.lang = opts.lang;
+
+    let processedFinalCount = 0;
+    let pendingInterim = '';
 
     instance.onstart = () => {
       if (this.recognition !== instance) return;
@@ -172,19 +265,38 @@ export class WebSpeechService implements SpeechService {
       if (this.recognition !== instance) return;
       const interimParts: string[] = [];
       const finalParts: string[] = [];
+      const startIndex = Math.max(0, event.resultIndex ?? 0);
 
-      for (let i = event.resultIndex; i < event.results.length; i++) {
+      for (let i = 0; i < event.results.length; i++) {
         const result = event.results[i];
-        const transcript = (result[0]?.transcript ?? '').trim();
-        if (!transcript) continue;
+        if (!result) continue;
         if (result.isFinal) {
-          finalParts.push(transcript);
-        } else {
-          interimParts.push(transcript);
+          if (i >= startIndex && i >= processedFinalCount) {
+            const best = pickBestAlternative(result);
+            if (best) finalParts.push(best);
+            processedFinalCount = i + 1;
+          }
+        } else if (i >= startIndex) {
+          const transcript = (result[0]?.transcript ?? '').trim();
+          if (transcript) interimParts.push(transcript);
         }
       }
 
-      this.interimCb?.(interimParts.join(' '));
+      if (interimParts.length === 0) {
+        const trailingInterim: string[] = [];
+        for (let i = processedFinalCount; i < event.results.length; i++) {
+          const r = event.results[i];
+          if (r && !r.isFinal) {
+            const t = (r[0]?.transcript ?? '').trim();
+            if (t) trailingInterim.push(t);
+          }
+        }
+        pendingInterim = trailingInterim.join(' ');
+      } else {
+        pendingInterim = interimParts.join(' ');
+      }
+
+      this.interimCb?.(pendingInterim);
       if (finalParts.length > 0) {
         this.finalCb?.(finalParts.join(' '));
       }
@@ -198,6 +310,7 @@ export class WebSpeechService implements SpeechService {
         return;
       }
       this.hadError = true;
+      pendingInterim = '';
       this.interimCb?.('');
       this.setState('error');
       this.errorCb?.(code);
@@ -205,8 +318,17 @@ export class WebSpeechService implements SpeechService {
 
     instance.onend = () => {
       if (this.recognition !== instance) return;
+      // Rescue unfinalized interim text on Safari/WebKit when recognition ends cleanly.
+      if (!this.hadError && pendingInterim) {
+        const flushed = pendingInterim;
+        pendingInterim = '';
+        this.interimCb?.('');
+        this.finalCb?.(flushed);
+      } else {
+        pendingInterim = '';
+        this.interimCb?.('');
+      }
       this.recognition = null;
-      this.interimCb?.('');
       const reason = this.stopRequested ? 'stopped' : 'natural';
       if (!this.hadError && this.currentState !== 'error') {
         this.setState('idle');
@@ -230,6 +352,18 @@ export class WebSpeechService implements SpeechService {
   stop(): void {
     this.stopRequested = true;
     if (this.recognition) {
+      if (this.currentState === 'requesting') {
+        const pending = this.recognition;
+        this.recognition = null;
+        this.interimCb?.('');
+        this.setState('idle');
+        try {
+          pending.abort();
+        } catch {
+          // Ignore abort failures during permission request.
+        }
+        return;
+      }
       try {
         this.recognition.stop();
       } catch {

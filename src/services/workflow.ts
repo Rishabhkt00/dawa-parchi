@@ -56,6 +56,7 @@ export type AppAction =
       unparsed: UnparsedToken[];
       warnings: ParseWarning[];
       source?: TranscriptSource;
+      preserveBanner?: boolean;
     }
   | {
       type: 'UPDATE_FIELD';
@@ -173,7 +174,7 @@ export function workflowReducer(state: AppState, action: AppAction): AppState {
         printStatus: 'not_requested',
         printLock: false,
         viewingRecentId: null,
-        bannerMessage: null,
+        bannerMessage: action.preserveBanner ? state.bannerMessage : null,
       };
     }
 

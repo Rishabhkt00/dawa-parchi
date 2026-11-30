@@ -505,4 +505,18 @@ describe('Devanagari speech-to-text dictation variants', () => {
     expect(res.instruction.food.value).toBe('after_food');
     expect(res.unparsed).toEqual([]);
   });
+
+  it('parses Devanagari dotted units, spaced units, and spoken abbreviations (एम.जी., मि.ली., बीडी)', () => {
+    const res1 = parseInstruction('पैरासिटामोल 500 एम.जी. 5 मि.ली. बीडी');
+    expect(res1.instruction.medicineName.value).toBe('पैरासिटामोल');
+    expect(res1.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res1.instruction.dose.value).toEqual({ amount: 5, form: 'ml' });
+    expect(res1.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 2 });
+
+    const res2 = parseInstruction('अमोक्सिसिलिन 500 मिली ग्राम दिन भर में तीन बार खाना खाने के बाद');
+    expect(res2.instruction.medicineName.value).toBe('अमोक्सिसिलिन');
+    expect(res2.instruction.strength.value).toEqual({ amount: 500, unit: 'mg' });
+    expect(res2.instruction.frequency.value).toEqual({ kind: 'times_per_day', n: 3 });
+    expect(res2.instruction.food.value).toBe('after_food');
+  });
 });

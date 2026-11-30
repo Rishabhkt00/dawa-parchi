@@ -62,7 +62,7 @@ describe('WebSpeechService', () => {
     const inst = MockWebSpeechApi.latestInstance!;
     expect(inst.continuous).toBe(true);
     expect(inst.interimResults).toBe(true);
-    expect(inst.maxAlternatives).toBe(1);
+    expect(inst.maxAlternatives).toBe(5);
     expect(inst.lang).toBe('hi-IN');
     expect(onState).toHaveBeenCalledWith('listening');
 
@@ -117,6 +117,80 @@ describe('WebSpeechService', () => {
 
     expect(onError).not.toHaveBeenCalled();
     expect(states[states.length - 1]).toBe('listening');
+  });
+
+  it('picks the speech alternative with more pharmacy instruction matches and keeps alt[0] on ties', () => {
+    (window as unknown as Record<string, unknown>).SpeechRecognition = MockWebSpeechApi;
+    const service = new WebSpeechService();
+    const onFinal = vi.fn();
+    service.onFinal(onFinal);
+
+    service.start({ lang: 'hi-IN' });
+    const inst = MockWebSpeechApi.latestInstance!;
+
+    inst.onresult?.({
+      resultIndex: 0,
+      results: [
+        {
+          isFinal: true,
+          length: 2,
+          0: { transcript: 'एक बोली गाने के बाद' },
+          1: { transcript: 'एक गोली खाने के बाद' },
+        },
+      ],
+    });
+    expect(onFinal).toHaveBeenNthCalledWith(1, 'एक गोली खाने के बाद');
+
+    // Medicine-name-only differences tie at score 0 -> keeps engine's primary hypothesis
+    inst.onresult?.({
+      resultIndex: 1,
+      results: [
+        {
+          isFinal: true,
+          length: 2,
+          0: { transcript: 'एक बोली गाने के बाद' },
+          1: { transcript: 'एक गोली खाने के बाद' },
+        },
+        {
+          isFinal: true,
+          length: 2,
+          0: { transcript: 'Paracetamol' },
+          1: { transcript: 'Dolo' },
+        },
+      ],
+    });
+    expect(onFinal).toHaveBeenNthCalledWith(2, 'Paracetamol');
+  });
+
+  it('deduplicates repeated final results when resultIndex stays 0 and flushes trailing interim on onend', () => {
+    (window as unknown as Record<string, unknown>).SpeechRecognition = MockWebSpeechApi;
+    const service = new WebSpeechService();
+    const onFinal = vi.fn();
+    service.onFinal(onFinal);
+
+    service.start({ lang: 'hi-IN' });
+    const inst = MockWebSpeechApi.latestInstance!;
+
+    inst.onresult?.({
+      resultIndex: 0,
+      results: [{ isFinal: true, length: 1, 0: { transcript: 'Paracetamol 500 mg' } }],
+    });
+    expect(onFinal).toHaveBeenNthCalledWith(1, 'Paracetamol 500 mg');
+
+    // Second event with stale resultIndex: 0 must not re-emit index 0
+    inst.onresult?.({
+      resultIndex: 0,
+      results: [
+        { isFinal: true, length: 1, 0: { transcript: 'Paracetamol 500 mg' } },
+        { isFinal: false, length: 1, 0: { transcript: 'ek tablet' } },
+      ],
+    });
+    expect(onFinal).toHaveBeenCalledTimes(1);
+
+    // Safari ends without finalizing trailing interim -> flushed cleanly to final
+    inst.onend?.();
+    expect(onFinal).toHaveBeenCalledTimes(2);
+    expect(onFinal).toHaveBeenNthCalledWith(2, 'ek tablet');
   });
 });
 
@@ -179,6 +253,9 @@ describe('Speech integration in App', () => {
 
     await act(async () => { fake.emitFinal('500 mg'); });
     expect(textarea.value).toBe('Paracetamol 500 mg');
+    // Auto-parsed fields immediately after speech finishes
+    expect((screen.getByLabelText(/Medicine name/i) as HTMLInputElement).value).toBe('Paracetamol');
+    expect((screen.getByLabelText(/Strength amount/i) as HTMLInputElement).value).toBe('500');
 
     // Change language mid-recording -> stops and restarts with en-IN
     await user.click(screen.getByRole('button', { name: 'English (en-IN)' }));

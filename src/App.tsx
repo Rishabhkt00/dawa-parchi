@@ -62,11 +62,56 @@ export function App({ speechService: injectedSpeechService, printService: inject
   const transcriptRef = useRef<HTMLTextAreaElement | null>(null);
   const speechLangRef = useRef<SpeechLanguage>(state.settings.speechLanguage);
   const speechStateRef = useRef<SpeechState>(speechState);
+  const latestInstructionRef = useRef(state.instruction);
+  const latestHasManualEditsRef = useRef(state.hasManualEdits);
+  const latestTranscriptRef = useRef(state.transcript);
+  const lastAutoParsedTranscriptRef = useRef('');
 
   useEffect(() => { speechLangRef.current = state.settings.speechLanguage; });
   useEffect(() => { speechStateRef.current = speechState; });
+  useEffect(() => {
+    latestInstructionRef.current = state.instruction;
+    latestHasManualEditsRef.current = state.hasManualEdits;
+    latestTranscriptRef.current = state.transcript;
+    if (!state.transcript) {
+      lastAutoParsedTranscriptRef.current = '';
+    }
+  });
+
+  const focusFirstFlagged = useCallback((instruction: MedicationInstruction) => {
+    requestAnimationFrame(() => {
+      for (const item of FLAG_ORDER) {
+        if (instruction[item.key].status !== 'ok') {
+          document.getElementById(item.inputId)?.focus();
+          break;
+        }
+      }
+    });
+  }, []);
 
   const speechSupported = speechService.isSupported();
+
+  // Auto-parse spoken final results as they arrive unless manual field edits exist.
+  useEffect(() => {
+    if (
+      state.transcriptSource === 'speech' &&
+      !state.hasManualEdits &&
+      state.transcript.trim() &&
+      lastAutoParsedTranscriptRef.current !== state.transcript
+    ) {
+      const parsed = parseInstruction(state.transcript);
+      lastAutoParsedTranscriptRef.current = parsed.transcript;
+      dispatch({
+        type: 'PROCESS_RESULT',
+        transcript: parsed.transcript,
+        instruction: parsed.instruction,
+        unparsed: parsed.unparsed,
+        warnings: parsed.warnings,
+        source: 'speech',
+        preserveBanner: true,
+      });
+    }
+  }, [state.transcript, state.transcriptSource, state.hasManualEdits]);
 
   useEffect(() => {
     speechService.onInterim((text) => setInterimText(text));
@@ -85,8 +130,11 @@ export function App({ speechService: injectedSpeechService, printService: inject
       if (reason === 'natural' && speechStateRef.current !== 'error') {
         dispatch({ type: 'SET_BANNER', message: 'Listening stopped. Tap the microphone to continue.', tone: 'info' });
       }
+      if (!latestHasManualEditsRef.current && latestTranscriptRef.current.trim()) {
+        focusFirstFlagged(latestInstructionRef.current);
+      }
     });
-  }, [speechService]);
+  }, [speechService, focusFirstFlagged]);
 
   const handleStartSpeech = useCallback(() => {
     setSpeechErrorRetryable(false);
@@ -112,16 +160,10 @@ export function App({ speechService: injectedSpeechService, printService: inject
       return;
     }
     const parsed = parseInstruction(rawTranscript);
+    lastAutoParsedTranscriptRef.current = parsed.transcript;
     dispatch({ type: 'PROCESS_RESULT', transcript: parsed.transcript, instruction: parsed.instruction, unparsed: parsed.unparsed, warnings: parsed.warnings, source });
-    requestAnimationFrame(() => {
-      for (const item of FLAG_ORDER) {
-        if (parsed.instruction[item.key].status !== 'ok') {
-          document.getElementById(item.inputId)?.focus();
-          break;
-        }
-      }
-    });
-  }, []);
+    focusFirstFlagged(parsed.instruction);
+  }, [focusFirstFlagged]);
 
   const handleProcess = useCallback((overrideTranscript?: string, overrideSource?: TranscriptSource) => {
     const targetTranscript = overrideTranscript ?? state.transcript;

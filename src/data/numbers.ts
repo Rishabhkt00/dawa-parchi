@@ -12,7 +12,7 @@ export const NUMBER_WORDS: NumberWordEntry[] = [
   { value: 3, roman: ['teen', 'tin', 'three'], devanagari: ['तीन'] },
   { value: 4, roman: ['chaar', 'char', 'four'], devanagari: ['चार'] },
   { value: 5, roman: ['paanch', 'panch', 'five'], devanagari: ['पांच', 'पाँच'] },
-  { value: 6, roman: ['chhe', 'chhah', 'che', 'six'], devanagari: ['छह', 'छः', 'छ'] },
+  { value: 6, roman: ['chhe', 'chhah', 'che', 'six'], devanagari: ['छह', 'छः', 'छ', 'छे', 'छै'] },
   { value: 7, roman: ['saat', 'seven'], devanagari: ['सात'] },
   { value: 8, roman: ['aath', 'ath', 'eight'], devanagari: ['आठ'] },
   { value: 9, roman: ['nau', 'nine'], devanagari: ['नौ'] },
@@ -21,7 +21,7 @@ export const NUMBER_WORDS: NumberWordEntry[] = [
   { value: 12, roman: ['barah', 'twelve'], devanagari: ['बारह'] },
   { value: 13, roman: ['terah', 'thirteen'], devanagari: ['तेरह'] },
   { value: 14, roman: ['chaudah', 'fourteen'], devanagari: ['चौदह'] },
-  { value: 15, roman: ['pandrah', 'fifteen'], devanagari: ['पंद्रह'] },
+  { value: 15, roman: ['pandrah', 'fifteen'], devanagari: ['पंद्रह', 'पन्द्रह'] },
   { value: 16, roman: ['solah', 'sixteen'], devanagari: ['सोलह'] },
   { value: 17, roman: ['satrah', 'seventeen'], devanagari: ['सत्रह'] },
   { value: 18, roman: ['atharah', 'eighteen'], devanagari: ['अठारह'] },
@@ -119,7 +119,7 @@ export const NUMBER_WORDS: NumberWordEntry[] = [
 ];
 
 export const FRACTION_STANDALONE = {
-  aadha: { value: 0.5, roman: ['aadha', 'adha', 'half'], devanagari: ['आधा', 'आधी'] },
+  aadha: { value: 0.5, roman: ['aadha', 'aadhe', 'adha', 'half'], devanagari: ['आधा', 'आधी', 'आधे'] },
   dedh: { value: 1.5, roman: ['dedh'], devanagari: ['डेढ़', 'डेढ'] },
   dhai: { value: 2.5, roman: ['dhai'], devanagari: ['ढाई'] },
 } as const;
