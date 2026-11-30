@@ -61,6 +61,7 @@ export function App({ speechService: injectedSpeechService, printService: inject
   } | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
   const [heroHidden, setHeroHidden] = useState(false);
+  const [medicineAlternatives, setMedicineAlternatives] = useState<string[]>([]);
 
   const transcriptRef = useRef<HTMLTextAreaElement | null>(null);
   const speechLangRef = useRef<SpeechLanguage>(state.settings.speechLanguage);
@@ -121,6 +122,21 @@ export function App({ speechService: injectedSpeechService, printService: inject
     speechService.onFinal((text) => {
       setInterimText('');
       dispatch({ type: 'APPEND_SPEECH_FINAL', text });
+    });
+    speechService.onAlternatives?.((alts) => {
+      const names: string[] = [];
+      const seen = new Set<string>();
+      for (const alt of alts) {
+        const parsedAlt = parseInstruction(alt);
+        const cand = parsedAlt.instruction.medicineName.value?.trim();
+        if (cand && !seen.has(cand)) {
+          seen.add(cand);
+          names.push(cand);
+        }
+      }
+      if (names.length > 0) {
+        setMedicineAlternatives(names.slice(0, 5));
+      }
     });
     speechService.onState((nextState) => setSpeechState(nextState));
     speechService.onError((code) => {
@@ -297,10 +313,10 @@ export function App({ speechService: injectedSpeechService, printService: inject
               onStartSpeech={handleStartSpeech}
               onStopSpeech={handleStopSpeech}
               onChangeTranscript={(transcript) => dispatch({ type: 'SET_TRANSCRIPT', transcript, source: 'typed' })}
-              onClearTranscript={() => dispatch({ type: 'CLEAR_TRANSCRIPT' })}
+              onClearTranscript={() => { setMedicineAlternatives([]); dispatch({ type: 'CLEAR_TRANSCRIPT' }); }}
               onProcess={() => handleProcess()}
-              onLoadPrimaryDemo={handleLoadPrimaryDemo}
-              onSelectDemoSample={(transcript) => dispatch({ type: 'SET_TRANSCRIPT', transcript, source: 'demo' })}
+              onLoadPrimaryDemo={(t) => { setMedicineAlternatives([]); handleLoadPrimaryDemo(t); }}
+              onSelectDemoSample={(transcript) => { setMedicineAlternatives([]); dispatch({ type: 'SET_TRANSCRIPT', transcript, source: 'demo' }); }}
             />
 
             {/* Recent labels */}
@@ -317,7 +333,7 @@ export function App({ speechService: injectedSpeechService, printService: inject
             <section aria-labelledby="instruction-review-heading" className="dp-card p-4 sm:p-5">
               <div className={`flex flex-wrap items-center justify-between gap-2 ${!isConfirmed || state.warnings.length > 0 ? 'mb-4 border-b border-[var(--border)] pb-3' : ''}`}>
                 <h2 id="instruction-review-heading" className="m-0 text-lg font-bold tracking-tight text-[var(--navy)]">{reviewHeading}</h2>
-                <button type="button" onClick={() => { setPendingReprocess(null); setInterimText(''); setSpeechErrorRetryable(false); dispatch({ type: 'NEW_LABEL' }); }} className="dp-touch rounded-lg border border-[var(--border)] bg-white px-3.5 py-2 text-sm font-semibold text-[var(--text)] shadow-2xs transition-colors hover:bg-[var(--surface)]">{newLabelText}</button>
+                <button type="button" onClick={() => { setPendingReprocess(null); setInterimText(''); setSpeechErrorRetryable(false); setMedicineAlternatives([]); dispatch({ type: 'NEW_LABEL' }); }} className="dp-touch rounded-lg border border-[var(--border)] bg-white px-3.5 py-2 text-sm font-semibold text-[var(--text)] shadow-2xs transition-colors hover:bg-[var(--surface)]">{newLabelText}</button>
               </div>
 
               {state.warnings.length > 0 && (
@@ -336,6 +352,7 @@ export function App({ speechService: injectedSpeechService, printService: inject
                   <InstructionForm
                     instruction={state.instruction}
                     unparsed={state.unparsed}
+                    medicineAlternatives={medicineAlternatives}
                     onUpdateField={(field, value) => dispatch({ type: 'UPDATE_FIELD', field, value })}
                     onHighlightSpan={(span) => dispatch({ type: 'SET_HIGHLIGHT_SPAN', span })}
                   />

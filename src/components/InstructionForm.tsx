@@ -26,6 +26,7 @@ import { FieldRow } from './FieldRow';
 interface InstructionFormProps {
   instruction: MedicationInstruction;
   unparsed: UnparsedToken[];
+  medicineAlternatives?: string[];
   onUpdateField: (field: FieldKey, value: Field<unknown>) => void;
   onHighlightSpan: (span: [number, number] | null) => void;
 }
@@ -81,6 +82,7 @@ const EXTRA_PHRASE_OPTIONS: { value: PhraseKey; label: string }[] = [
 export function InstructionForm({
   instruction,
   unparsed,
+  medicineAlternatives = [],
   onUpdateField,
   onHighlightSpan,
 }: InstructionFormProps) {
@@ -339,6 +341,38 @@ export function InstructionForm({
           placeholder="e.g. Paracetamol or पैरासिटामोल"
           className="dp-touch w-full rounded-md border border-[var(--border)] bg-white px-3 py-2 text-[20px] font-semibold text-[var(--text)]"
         />
+        {(() => {
+          const otherAlts = medicineAlternatives.filter(
+            (alt) => alt.trim() && alt !== instruction.medicineName.value,
+          );
+          if (otherAlts.length === 0) return null;
+          return (
+            <div
+              className="mt-2 flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Other spoken drug alternatives"
+            >
+              <span className="text-xs font-medium text-[var(--muted)]">Heard alternatives:</span>
+              {otherAlts.map((alt) => (
+                <button
+                  key={alt}
+                  type="button"
+                  onClick={() =>
+                    onUpdateField('medicineName', {
+                      value: alt,
+                      status: 'ok',
+                      origin: 'manual',
+                      note: 'chosen from speech alternatives',
+                    })
+                  }
+                  className="dp-touch rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--navy)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--ok-bg)] hover:text-[var(--brand)]"
+                >
+                  {alt}
+                </button>
+              ))}
+            </div>
+          );
+        })()}
       </FieldRow>
 
       {/* Strength */}

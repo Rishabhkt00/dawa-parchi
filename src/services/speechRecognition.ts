@@ -21,6 +21,7 @@ export interface SpeechService {
   stop(): void;
   onInterim(cb: (text: string) => void): void;
   onFinal(cb: (text: string) => void): void;
+  onAlternatives?(cb: (alternatives: string[]) => void): void;
   onError(cb: (code: SpeechErrorCode) => void): void;
   onState(cb: (s: SpeechState) => void): void;
   onEnd?(cb: (reason: 'natural' | 'stopped') => void): void;
@@ -211,6 +212,18 @@ function pickBestAlternative(result: SpeechRecognitionResult): string {
   return bestText;
 }
 
+function collectAlternatives(result: SpeechRecognitionResult, limit = 5): string[] {
+  const seen = new Set<string>();
+  const alts: string[] = [];
+  for (let k = 0; k < result.length && alts.length < limit; k++) {
+    const t = (result[k]?.transcript ?? '').trim();
+    if (!t || seen.has(t)) continue;
+    seen.add(t);
+    alts.push(t);
+  }
+  return alts;
+}
+
 export function mapSpeechErrorToCode(rawError: string): SpeechErrorCode {
   switch (rawError) {
     case 'not-allowed':
@@ -259,6 +272,7 @@ export class WebSpeechService implements SpeechService {
   private recognition: SpeechRecognitionInstance | null = null;
   private interimCb: ((text: string) => void) | null = null;
   private finalCb: ((text: string) => void) | null = null;
+  private alternativesCb: ((alternatives: string[]) => void) | null = null;
   private errorCb: ((code: SpeechErrorCode) => void) | null = null;
   private stateCb: ((s: SpeechState) => void) | null = null;
   private endCb: ((reason: 'natural' | 'stopped') => void) | null = null;
@@ -306,6 +320,7 @@ export class WebSpeechService implements SpeechService {
     // Chrome: one utterance per tap, because its continuous mode repeats text.
     instance.continuous = !mobile || isIOSSpeechDevice();
     instance.interimResults = true;
+    // Mobile stays at maxAlternatives = 1: multi-alternative mobile engines cannot be verified without real devices.
     instance.maxAlternatives = mobile ? 1 : 5;
     instance.lang = opts.lang;
 
@@ -355,6 +370,8 @@ export class WebSpeechService implements SpeechService {
           if (i >= startIndex && i >= processedFinalCount) {
             const best = pickBestAlternative(result);
             if (best) finalParts.push(best);
+            const alts = collectAlternatives(result, 5);
+            if (alts.length > 0) this.alternativesCb?.(alts);
             processedFinalCount = i + 1;
           }
         } else if (i >= startIndex) {
@@ -468,6 +485,10 @@ export class WebSpeechService implements SpeechService {
 
   onFinal(cb: (text: string) => void): void {
     this.finalCb = cb;
+  }
+
+  onAlternatives(cb: (alternatives: string[]) => void): void {
+    this.alternativesCb = cb;
   }
 
   onError(cb: (code: SpeechErrorCode) => void): void {
