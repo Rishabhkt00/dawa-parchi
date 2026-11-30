@@ -144,12 +144,13 @@ export class WebSpeechService implements SpeechService {
     }
 
     if (this.recognition) {
+      const prev = this.recognition;
+      this.recognition = null;
       try {
-        this.recognition.abort();
+        prev.abort();
       } catch {
         // Ignore cleanup errors on previous instance.
       }
-      this.recognition = null;
     }
 
     this.stopRequested = false;
@@ -163,31 +164,39 @@ export class WebSpeechService implements SpeechService {
     instance.lang = opts.lang;
 
     instance.onstart = () => {
+      if (this.recognition !== instance) return;
       this.setState('listening');
     };
 
     instance.onresult = (event) => {
-      let interim = '';
-      let finalChunk = '';
+      if (this.recognition !== instance) return;
+      const interimParts: string[] = [];
+      const finalParts: string[] = [];
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
-        const transcript = result[0]?.transcript ?? '';
+        const transcript = (result[0]?.transcript ?? '').trim();
+        if (!transcript) continue;
         if (result.isFinal) {
-          finalChunk += transcript;
+          finalParts.push(transcript);
         } else {
-          interim += transcript;
+          interimParts.push(transcript);
         }
       }
 
-      this.interimCb?.(interim.trim());
-      if (finalChunk.trim()) {
-        this.finalCb?.(finalChunk.trim());
+      this.interimCb?.(interimParts.join(' '));
+      if (finalParts.length > 0) {
+        this.finalCb?.(finalParts.join(' '));
       }
     };
 
     instance.onerror = (event) => {
+      if (this.recognition !== instance) return;
       const code = mapSpeechErrorToCode(event.error);
+      // Browsers may fire 'aborted' when stop() was explicitly requested; don't surface as an error.
+      if (code === 'aborted' && this.stopRequested) {
+        return;
+      }
       this.hadError = true;
       this.interimCb?.('');
       this.setState('error');
@@ -195,6 +204,7 @@ export class WebSpeechService implements SpeechService {
     };
 
     instance.onend = () => {
+      if (this.recognition !== instance) return;
       this.recognition = null;
       this.interimCb?.('');
       const reason = this.stopRequested ? 'stopped' : 'natural';
@@ -207,10 +217,13 @@ export class WebSpeechService implements SpeechService {
     this.recognition = instance;
     try {
       instance.start();
-    } catch {
-      this.recognition = null;
+    } catch (err) {
+      if (this.recognition === instance) {
+        this.recognition = null;
+      }
       this.setState('error');
-      this.errorCb?.('unknown');
+      const name = err instanceof Error ? err.name : '';
+      this.errorCb?.(name === 'NotAllowedError' ? 'not-allowed' : 'unknown');
     }
   }
 

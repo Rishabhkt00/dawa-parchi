@@ -95,6 +95,29 @@ describe('WebSpeechService', () => {
       expect(getSpeechErrorMessage(code).length).toBeGreaterThan(10);
     }
   });
+
+  it('ignores stale onend/onerror from an aborted previous instance', () => {
+    (window as unknown as Record<string, unknown>).SpeechRecognition = MockWebSpeechApi;
+    const service = new WebSpeechService();
+    const onError = vi.fn();
+    const states: SpeechState[] = [];
+    service.onError(onError);
+    service.onState((s) => states.push(s));
+
+    service.start({ lang: 'hi-IN' });
+    const first = MockWebSpeechApi.latestInstance!;
+
+    service.start({ lang: 'en-IN' });
+    const second = MockWebSpeechApi.latestInstance!;
+    expect(second).not.toBe(first);
+
+    // Late async events from aborted first instance must not clobber second instance
+    first.onerror?.({ error: 'aborted' });
+    first.onend?.();
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(states[states.length - 1]).toBe('listening');
+  });
 });
 
 describe('Speech integration in App', () => {
