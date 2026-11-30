@@ -26,6 +26,14 @@ npm run dev
 # Open http://localhost:5173
 ```
 
+### Run with Docker
+
+```bash
+docker compose up --build
+
+# Open http://localhost:3000
+```
+
 ### Demo flow
 
 1. Click **Load demo** — fills the transcript with a sample Hindi/English instruction
