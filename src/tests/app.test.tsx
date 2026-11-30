@@ -42,12 +42,15 @@ describe('Phase 1 & 2 Core Interface + Parsing Integration', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    // 1. First do an initial parse so hasProcessed = true
+    await user.click(screen.getByRole('button', { name: 'Load demo' }));
+
     const medInput = screen.getByLabelText(/Medicine name/i) as HTMLInputElement;
+    // 2. Now manually edit a field → hasManualEdits = true, hasProcessed = true
+    await user.clear(medInput);
     await user.type(medInput, 'Dolo');
-    await user.type(
-      screen.getByLabelText(/Transcript \(editable\)/i),
-      'Paracetamol 500 mg ek tablet',
-    );
+
+    // 3. Click Process again → should show the reprocess dialog
     await user.click(screen.getByRole('button', { name: 'Process' }));
 
     expect(
